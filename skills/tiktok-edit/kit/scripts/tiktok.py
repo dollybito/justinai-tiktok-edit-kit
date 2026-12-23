@@ -5,6 +5,7 @@
   python scripts/tiktok.py close "Tên video"   # người dùng đã chốt: cất vào output_final/<tháng>/, video và thumbnail riêng, dọn chỗ
   python scripts/tiktok.py find "từ khoá"      # tìm video đã lưu theo nội dung, ngày
   python scripts/tiktok.py reopen <thư mục>    # mở lại video đã lưu để sửa
+  python scripts/tiktok.py board               # bảng hình mỗi cảnh một khung, gửi người dùng duyệt trước khi dựng
   python scripts/tiktok.py build [--listen] [--at 8 12]   # dựng bản thử (ghi đè), tự kiểm tra, ra ảnh xem lại
   python scripts/tiktok.py back 2              # quay lại kịch bản của bản đã giao số 2, rồi build
   python scripts/tiktok.py deliver             # bản thử đã ổn: đưa vào output_final, thay bản cũ
@@ -46,6 +47,8 @@ def start(a):
     if cut: print("Đã bỏ tiếng đệm, câu lặp:", ", ".join(cut))
     g = [f"{x['start']:.1f}-{x['end']:.1f}" for x in load(WORK / "transcript.json")["gaps"] if x["kind"] != "lặng"]
     if g: print("Ngắt có tiếng, có thể sót từ (giây gốc):", ", ".join(g))
+    r = [l for l in sh("best_take.py") if l.strip()]
+    if r: print("Câu nói nhiều lần (đang giữ hết, bỏ lần kém bằng drop):"); print("\n".join(r))
     p = load(WORK / "plan.json"); write(p); show(p); print("Từ khoá:", ", ".join(p["keywords"]) or "chưa có")
     if __import__("source").items(): print("Source:"); print("\n".join(sh("source.py")[:-1])); print("Nhìn: workspace/source_sheet.jpg")
 
@@ -78,6 +81,12 @@ def edit(a):
     B.caption_file(P, ov); cap = [(l.split(",")[1][5:], re.sub(r"\{[^}]*\}", "", l.split(",", 9)[9]), "\\fs" in l.replace("\\fscx", "").replace("\\fscy", "")) for l in (WORK / "captions.ass").read_text().splitlines() if l.startswith("Dialogue")]
     print("Phụ đề (soát chỗ ngắt trước khi dựng): " + " / ".join(t.replace("\\N", " ⏎ ") + (" <nhỏ chữ>" if sm else "") for _, t, sm in cap))
     for k, o in enumerate(p["overlays"], 1): print(f"Thẻ {k}: {o['template']} lúc {P.when(o):.1f}s")
+
+def board(a):
+    """Bảng hình để người dùng duyệt. Chưa dựng video."""
+    for l in sh("storyboard.py"):
+        if "NGOÀI VÙNG" in l or "Bảng hình" in l: print(l)
+    for k, r, n, v in __import__("archive").reused(): print(f"LẶP HÌNH  cảnh {k} giống {r}% cảnh {n} của video {v}: nghĩ hình mới")
 
 TRY = WORK / "ban_thu.mp4"; DONE = WORK / "delivered"   # bản thử luôn ghi đè; delivered chỉ giữ kịch bản (vài KB) của các bản đã đưa người dùng
 def last(): return max([int(p.stem[1:]) for p in DONE.glob("v*.json")], default=0)
@@ -122,5 +131,5 @@ def find(a): __import__("archive").find(" ".join(a))
 def reopen(a): __import__("archive").reopen(a[0])
 
 if __name__ == "__main__":
-    c = {"start": start, "set": edit, "build": build_, "deliver": deliver, "back": back, "close": close, "find": find, "reopen": reopen}.get(sys.argv[1] if len(sys.argv) > 1 else "")
+    c = {"start": start, "set": edit, "board": board, "build": build_, "deliver": deliver, "back": back, "close": close, "find": find, "reopen": reopen}.get(sys.argv[1] if len(sys.argv) > 1 else "")
     c(sys.argv[2:]) if c else print(__doc__)

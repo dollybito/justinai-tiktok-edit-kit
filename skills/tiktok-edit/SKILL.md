@@ -10,7 +10,7 @@ Người dùng không biết code: trả lời tiếng Việt, ngắn, không th
 **Dự án**: thư mục đang mở có `scripts/tiktok.py`; không có thì lấy đường dẫn trong `project_path.txt` cạnh file này; vẫn không có thì cài lại theo `INSTALL.md` của kho GitHub bộ công cụ . Chạy lệnh từ gốc dự án. **Windows**: mọi lệnh `.venv/bin/python` thay bằng `.venv/Scripts/python.exe`; chạy được cả Mac và Windows.
 
 ## Tiết kiệm token
-- Chỉ dùng các lệnh `start`, `set`, `build`, `deliver`. Kết quả in ra đã đủ: **không mở** `plan.json`, `transcript*`, `build.json`, script hay `brand_guidelines.md`, trừ khi lệnh báo lỗi không tự hiểu được.
+- Chỉ dùng các lệnh `start`, `set`, `board`, `build`, `deliver`. Kết quả in ra đã đủ: **không mở** `plan.json`, `transcript*`, `build.json`, script hay `brand_guidelines.md`, trừ khi lệnh báo lỗi không tự hiểu được.
 - Gom mọi chỉnh sửa vào **một** lệnh `set`. `set` in sẵn các dòng phụ đề (`/` là hết dòng): soát chỗ ngắt, tách từ ghép, chính tả **trước khi dựng**. Dựng một lần, xem một ảnh. Sửa góp ý thì dùng `--at` để chỉ xem giây đó.
 - Không kể lại từng bước. Cuối cùng báo 3 đến 5 dòng.
 
@@ -30,7 +30,7 @@ Có gì trong `input_raw/` thì dựng từ đó: video quay mặt, file lời �
 
 In ra từng đoạn `số. giây +dài [khung hình] lời`; `(?)` là từ nghe không chắc. Có mục Source thì mở `workspace/source_sheet.jpg` xem một lần.
 - Nhận nhầm mặt và màn hình: hỏi người dùng rồi đổi tên file có chữ `camera` hoặc `cap`. Màn hình không khớp được tiếng: nói rõ lý do, không đoán độ lệch.
-- Nói hỏng rồi nói lại thì giữ lần sau (`drop`, hoặc `seg` với `start`, `end` theo giây gốc). Giữ từ láy ("từ từ"). Video mới thì plan cũ tự được cất.
+- Câu nói nhiều lần thì **giữ lần hay nhất**, không mặc định lấy lần cuối (24/12/2026): `start` in sẵn điểm từng lần (đủ chữ, rõ chữ, trôi chảy, giọng đều) và ghi GIỮ hay bỏ. Có kịch bản thì ưu tiên lần đúng lời kịch bản. Điểm sát nhau thì xem hình mặt ở hai lần rồi chọn. Nhiều file quay thì so cả giữa các file. Bỏ lần kém bằng (`drop`, hoặc `seg` với `start`, `end` theo giây gốc). Giữ từ láy ("từ từ"). Video mới thì plan cũ tự được cất.
 
 ## 2. `set`
 Một lệnh JSON, dùng **cụm từ trong lời nói** để định mốc (lặp lại thì `"cụm#2"`):
@@ -78,12 +78,18 @@ Cách dựng:
 
 Chuyển cảnh: `{"template":"pixel_wipe","at_cut":4}`, tự căn vào nhát cắt sang đoạn 4. Đặt ở chỗ **sang ý mới**, không đặt giữa câu, cách đầu và cuối video ít nhất 0.5 giây, không quá 1 lần mỗi 5 giây. Đoạn khác chỉ cắt thẳng hoặc `punch`. `pixel_wipe` chỉ dùng khi Justin bảo (22/12/2026); mặc định là cắt thẳng, trượt, hoặc chữ hiện dần. Bản pixel_wipe: khối ô vuông 3 tông xanh sáng, phủ gần kín màn hình ở giữa, dài khoảng 0,87 giây, từng ô đứng yên, vệt quét chậm dần về cuối. `hook_title` mặc định `panel` `dark` (nền đen); `light` (nền trắng) là bản để linh hoạt, dùng khi người dùng muốn.
 
-## 3. `build`, rồi `deliver`
+## 3. `board`: người dùng duyệt bảng hình trước khi dựng
+```bash
+.venv/bin/python scripts/tiktok.py board            # ra workspace/storyboard.jpg, _2, _3: mỗi cảnh một khung hình, kèm số, giây và câu đang nói
+```
+Video mới thì **luôn làm bước này** (Justin 24/12/2026). Vẽ khung chính của từng cảnh trước, chuyển động để đơn giản; chạy `board`, tự xem và sửa hết lỗi, rồi gửi các ảnh bằng `SendUserFile` và hỏi một câu: duyệt để dựng, hay đổi cảnh số mấy. **Dừng lại chờ trả lời, chưa `build`.** Duyệt xong mới làm kỹ chuyển động rồi dựng. Đổi vài cảnh thì sửa và gửi lại bảng. Khung chụp chưa đúng lúc đẹp nhất thì thêm `"board": <giây trong cảnh>` vào overlay đó. Bỏ qua bước này khi: người dùng bảo làm luôn, hoặc chỉ sửa góp ý mà không quá 3 cảnh vẽ mới. Bảng hình là để duyệt ý tưởng, không phải bản thử của video.
+
+## 4. `build`, rồi `deliver`
 ```bash
 .venv/bin/python scripts/tiktok.py build --listen   # bản thử, ghi đè lên nhau, tự kiểm tra
 .venv/bin/python scripts/tiktok.py build --at 8 12  # bản sửa, chỉ xem quanh giây 8 và 12
 ```
-Chỉ in lỗi. Mở `workspace/contact_sheet.jpg` **một lần**: thẻ có che miệng, chữ có đè nhau, màn hình có đọc được không. Còn LỖI thì sửa, tối đa 3 vòng, không được thì nói thật. Mặt ra khỏi khung thì thử `face_xy`, hoặc đổi sang thẻ, B-roll.
+Chỉ in lỗi. Mở `workspace/contact_sheet.jpg` **một lần**: thẻ có che miệng, chữ có đè nhau, màn hình có đọc được không. `build` tự soát từng chỗ cắt (tiếng bụp, cụt chữ, hình nháy, mặt giật), xem số đo từng chỗ bằng `scripts/cuts.py`. Còn LỖI thì sửa, tối đa 3 vòng, không được thì nói thật. Mặt ra khỏi khung thì thử `face_xy`, hoặc đổi sang thẻ, B-roll.
 
 Tự đánh giá như người xem khó tính: phụ đề ngắt đúng ý, chữ không che mặt, không có lỗi. Chưa ổn thì sửa và `build` lại, **không gửi, không lưu bản đó, không kể với người dùng**. Ổn rồi mới:
 ```bash
@@ -106,6 +112,7 @@ Gửi bản đã giao và `workspace/sfx_report.html`, kèm thời lượng trư
 - Bắt đầu video mới mà video cũ chưa chốt thì hỏi người dùng có chốt video cũ không.
 
 ## Góp ý
+Người dùng hay chỉ chỗ bằng chính lời nói ("lúc mình nói *hạn mức*, hình to hơn") hoặc số cảnh trên bảng hình: tìm cụm đó trong lời, định mốc bằng `at_word`, không đòi họ cho giây.
 1. Sửa bằng một lệnh `set`, rồi `build --at <giây>`, ổn thì `deliver`.
 2. Ghi quy tắc chung có con số cụ thể: `.venv/bin/python scripts/learn_rule.py "<chủ đề>" "<quy tắc>"`. Chỉ đúng riêng video này thì không ghi. Ngược quy tắc cũ thì sửa quy tắc cũ ở dưới.
 3. "Đổi SFX… - mã (giây): file" thì `set` với `{"sfx_swaps":{"mã":"file"}}`, `none` để tắt. Thêm tiếng: `"sfx":[{"at_word":"…","type":"reveal","desc":"…"}]`, loại `movement scene_cut appear click typing build_up reveal success error_or_tech hover_or_small_ui`, không quá 1 tiếng mỗi giây.

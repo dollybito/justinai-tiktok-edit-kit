@@ -137,7 +137,7 @@ def check(proj):
         env = {**os.environ, "PYTHONUTF8": "1"}
         r = subprocess.run([py(proj), "scripts/render_template.py", "hook_title", "--demo"], cwd=proj, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
         if r.returncode: bad.append("dựng thử hiệu ứng lỗi: " + (r.stderr or r.stdout)[-400:])
-        r = subprocess.run([py(proj), "-c", "import sys; sys.path.insert(0,'scripts'); import compose, transcribe, thumbnail; print('ok')"], cwd=proj, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+        r = subprocess.run([py(proj), "-c", "import sys; sys.path.insert(0,'scripts'); import compose, transcribe, thumbnail, cuts, storyboard, best_take; print('ok')"], cwd=proj, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
         if "ok" not in r.stdout: bad.append("nạp script lỗi: " + r.stderr[-400:])
     say("\n".join(["CHƯA XONG:"] + ["  - " + b for b in bad]) if bad else
         f"XONG. Thư mục làm việc: {proj}\nMở thư mục này trong Claude Code, thả video quay mặt vào input_raw/ rồi nói: edit video TikTok")

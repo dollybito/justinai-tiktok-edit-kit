@@ -25,12 +25,12 @@ dv, da = nf / FPS, float(au["duration"]); ck("Hình và tiếng dài bằng nhau
 ck("Video là bản dựng mới nhất", f.stat().st_mtime >= (WORK / "plan.json").stat().st_mtime, "plan.json đã đổi sau khi dựng, chạy lại build.py" if f.stat().st_mtime < (WORK / "plan.json").stat().st_mtime else "")
 
 # Khung đen hoặc trống, và khung bị đứng
-blank, still, prev, st = [], [], None, 0
+blank, still, prev, st, DF = [], [], None, 0, []
 for i, g in enumerate(pipe(["-i", str(f), "-vf", "scale=108:192,format=gray"], (192, 108))):
     if np.percentile(g, 99.5) - np.percentile(g, .5) < 8: blank.append(i)
     st = st + 1 if prev is not None and np.abs(g.astype(int) - prev).mean() < .02 else 0
     if st == 45: still.append(round((i - 45) / FPS, 1))
-    prev = g.astype(int)
+    DF.append(0 if prev is None else float(np.abs(g.astype(int) - prev).mean())); prev = g.astype(int)
 runs_ = np.split(np.array(blank), np.where(np.diff(blank) > 1)[0] + 1) if blank else []
 bad = [(round(r[0] / FPS, 2), len(r)) for r in runs_ if len(r) > 5]
 ck("Không có khung đen hoặc trống", not bad, "; ".join(f"giây {t} ({n} khung)" for t, n in bad))
@@ -67,6 +67,10 @@ for g in B["segments"]:
     r = subprocess.run([FFMPEG, "-v", "error", "-ss", f"{t:.3f}", "-i", str(f), "-frames:v", "1", "-vf", "scale=360:640", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout; b = faces(np.frombuffer(r, np.uint8).reshape(640, 360, 3).copy()); seen += 1
     if not b or not .28 < max(b, key=lambda q: q[3])[0] < .72: lost.append(f"{t:.1f}")
 if seen: ck("Mặt nằm giữa khung hình", not lost, f"lệch hoặc mất mặt ở giây {', '.join(lost)}: chỉnh face_xy, hoặc đổi sang thẻ/B-roll" if lost else f"{seen} đoạn")
+
+# Từng chỗ cắt: tiếng bụp, cụt chữ, hình nháy, mặt giật (Justin 24/12/2026)
+import cuts
+for n_, ok_, i_ in cuts.check(f, B, DF): ck(n_, ok_, i_)
 
 # Phụ đề: font, dấu tiếng Việt, vùng an toàn (đo trên điểm ảnh thật)
 from fontTools.ttLib import TTFont

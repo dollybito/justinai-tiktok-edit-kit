@@ -25,6 +25,9 @@ Video xong nằm trong `output_final/`, chia theo tháng.
 - Không lặp hình giữa các video: có sổ hình đã dùng, lúc dựng báo `LẶP HÌNH` nếu cảnh giống video trước.
 - Giọng trong và tự nhiên hơn, tự rút quãng nghỉ; người nói nằm trong dải sát đáy.
 - Bản cũ của một video cất vào `drafts`.
+- Duyệt bảng hình trước khi dựng: mỗi cảnh một khung hình kèm câu đang nói, duyệt xong Claude mới dựng.
+- Tự soát từng chỗ cắt: tiếng bụp, cụt chữ, hình nháy, mặt giật.
+- Câu nói nhiều lần thì chấm điểm và gợi ý giữ lần hay nhất.
 
 ## Trong kho có gì
 - `skills/tiktok-edit`: Skill dựng video, kèm toàn bộ script, mẫu hiệu ứng, font, logo, mô hình tách nền.
