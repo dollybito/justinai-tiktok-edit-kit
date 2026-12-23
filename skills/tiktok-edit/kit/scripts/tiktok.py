@@ -63,7 +63,7 @@ def edit(a):
     dr = set(q.pop("drop", [])); sp = q.pop("split", []); p["segments"] = S = [g for i, g in enumerate(S, 1) if i not in dr]
     for k, v in q.items():
         if k in ("caption_fix", "sfx_swaps"): p.setdefault(k, {}).update(v)
-        elif k in ("overlays", "keywords", "caption_breaks", "sfx", "logo", "segments", "speed"): p[k] = v
+        elif k in ("overlays", "keywords", "caption_breaks", "sfx", "logo", "segments", "speed", "isolate"): p[k] = v
         else: raise SystemExit(f"Không hiểu mục '{k}'")
     for x in sp:
         P = Plan(p); i = P.ref(x); w = P.words[i]; t = round((P.words[i - 1]["e"] + w["s"]) / 2, 3) if i and w["s"] - P.words[i - 1]["e"] < .4 else round(w["s"] - .05, 3)
@@ -93,6 +93,7 @@ def build_(a):
         if "CẢNH BÁO" in l: print(l.strip())
     for l in sh("qc.py", *(["--listen"] if "--listen" in a else []), *(["--at", *at] if at else []), ok=(0, 1)):
         if l.startswith("LỖI") or "mục đạt" in l or "nên thêm" in l or ("Lời nói" in l and "Khác" in l): print(l.strip())
+    for k, r, n, v in __import__("archive").reused(): print(f"LẶP HÌNH  cảnh {k} giống {r}% cảnh {n} của video {v}: nghĩ hình mới")
     print("Bản thử, chưa giao. Nhìn ảnh, ổn thì chạy: deliver")
 
 def deliver(a):

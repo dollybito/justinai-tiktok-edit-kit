@@ -68,12 +68,98 @@ const labs=[];
 function callout(pt,dx,dy,text,o={}){ if(!text) return; labs.push({k:"co",A:pt,dx,dy,text,fs:o.fs??38,cls:o.cls??"lb"}); }
 function under(pt,dy,text,o={}){ labs.push({k:"tx",A:pt,dy,text,fs:o.fs??38,cls:o.cls??"lb",raw:o.raw,row:o.row}); }
 let svg="", anim=[], lives=[], extra=[];
+// khung chờ: món còn lâu mới nói tới thì hiện sẵn khung mờ, màn hình không bị trống; món thật hiện ra thì khung mờ đi
+const ghost=(i,inner,t0)=>{ if(t0<1.2) return; svg+=`<g id="gh${i}">${inner}</g>`; extra.push(tl=>{ tl.fromTo(`#gh${i}`,{opacity:0},{opacity:.55,duration:.6,ease:"sine.inOut"},.3+i*.12); tl.to(`#gh${i}`,{opacity:0,duration:.4,ease:"sine.inOut"},t0+.45); }); };
 const piece=(id,inner,t,o={})=>{ svg+=`<g id="${id}">${inner}</g>`; labs.forEach(l=>{ if(!l.id) l.id=id; }); anim.push([`#${id}, [data-p="${id}"]`,t,o]); };
 // phần chuyển động liên tục (quay quanh, xếp lại, mọc lên): vẽ lại theo tiến độ p 0..1
 const live=(id,fn,t0,dur,o={})=>{ svg+=`<g id="${id}">${fn(o.fitAt??1)}</g>`; lives.push({id,fn,t0,dur,ease:o.ease}); };
 
 /* ---- các cảnh ---- */
 const S={
+  ladder(){   // bốn model là bốn khối cao dần trên một hàng ngang; model đang nói tới sáng xanh (times: lúc từng model được gọi tên, hoặc hi: số thứ tự cố định)
+    const s=112, g=128, hs=[44,92,150,220], sub=V.sub||[];
+    piece("fl",[...Array(4)].map((_,i)=>ring0(i*g+s/2,-i*g+s/2,74,0,"ds")).join(""),0,V.still?{y:0,now:1}:{});
+    IT.slice(0,4).forEach((t,i)=>{ const x=i*g, y=-i*g, dots=z=>onTop(x,y,z,[...Array(i+1)].map((_,k)=>Ci(24+k*21,24,5.5,"fk")).join(""));
+      const A=slab(x,y,x+s,y+s,0,hs[i],{r:18})+onTop(x,y,hs[i],[...Array(i+1)].map((_,k)=>Ci(24+k*21,24,5.5,"fm")).join("")), B=slab(x,y,x+s,y+s,0,hs[i],{r:18,acc:true})+dots(hs[i]);
+      const on=V.hi===i;
+      under(P(x+s,y+s,0),40,t,{cls:"lbb",fs:44,row:"r"}); if(sub[i]) under(P(x+s,y+s,0),100,sub[i],{fs:30,row:"q"});
+      piece(`l${i}`,`<g>${on?B:A}</g>`+(V.hi===undefined?`<g id="on${i}" opacity="0">${B}</g>`:""),V.still?0:(V.hi===undefined?.1+i*.12:.1+i*.12),V.still?{y:0,now:1}:{});
+      if(V.hi===undefined){ const a=at(i,.6+i*.6), b=(V.times||[])[i+1]; extra.push(tl=>{ tl.to(`#on${i}`,{opacity:1,duration:.35,ease:"sine.inOut"},a); if(b!==undefined&&i<3) tl.to(`#on${i}`,{opacity:0,duration:.35,ease:"sine.inOut"},b); }); } });
+  },
+  quota(){   // hạn mức như viên pin: các vạch tắt dần từ phải sang trái, còn vạch cuối cùng thì đứng lại
+    const n=6, w=108, h=300, gp=14, W=n*w+(n+1)*gp;
+    piece("bt",R(0,0,W,h,"pl",22)+R(W+8,h/2-48,24,96,"pl",8)+[...Array(n)].map((_,i)=>R(gp+i*(w+gp),gp,w,h-2*gp,"fl",12)).join(""),0);
+    svg+=[...Array(n)].map((_,i)=>`<g id="q${i}">${R(gp+i*(w+gp),gp,w,h-2*gp,"ac",12)}</g>`).join("");
+    const t0=V.from??.7, t1=V.until??Math.max(1.6,D-1);
+    [...Array(n)].forEach((_,i)=>extra.push(tl=>{ tl.from(`#q${i}`,{opacity:0,duration:.4,ease:"sine.inOut"},.1+i*.05); if(i>=(V.keep??1)) tl.to(`#q${i}`,{opacity:0,duration:.35,ease:"sine.inOut"},t0+(n-1-i)*(t1-t0)/(n-1)); }));
+    IT.slice(0,3).forEach((t,i)=>{ const y=h+56+i*98; piece(`qi${i}`,R(0,y,W,78,"pl",12)+Ci(42,y+39,9,"fm")+`<text class="lb" x="76" y="${y+53}" font-size="40">${rich(t)}</text>`,at(i,.5+i*.6)); });
+  },
+  tray(){   // Haiku: thẻ việc vặt trượt vào từng khay, mỗi khay một loại việc
+    const n=Math.min(5,IT.length), w=800, h=n>3?112:168, gp=n>3?20:30;   // tới 3 việc có hình nhỏ bên trái, 4-5 việc thì hàng gọn
+    const ic=[()=>R(0,6,76,54,"pl",8)+pa("M3 10 L38 38 L73 10","hi"),
+      ()=>R(4,0,64,72,"pl",6)+R(16,14,40,7,"fl",3)+R(16,30,40,12,"fa",3)+R(16,52,28,7,"fl",3),
+      ()=>R(4,0,64,72,"pl",6)+R(16,16,40,7,"fm",3)+R(16,32,26,7,"fm",3)+pa("M44 58 l8 8 l18 -20","hi")];
+    IT.slice(0,n).forEach((t,i)=>{ const y=i*(h+gp), t0=at(i,.3+i*.9), q=n>3?56:64, m=(h-q)/2;
+      ghost(i,R(0,y,w,h,"pl",16)+R(n>3?40:152,y+h/2-9,300-i%2*70,18,"fl",9)+(n>3?"":R(40,y+h/2-30,76,60,"fl",8))+R(w-m-q,y+m,q,q,"fl",14),t0);
+      piece(`tr${i}`,R(0,y,w,h,"pl",16)+(n>3?"":`<g transform="translate(40 ${y+46})">${ic[i]()}</g>`)+`<text class="lbb" x="${n>3?40:152}" y="${y+h/2+16}" font-size="46">${rich(t)}</text>`,t0);
+      svg+=`<g id="tk${i}">${R(w-m-q,y+m,q,q,"ac",14)}${pa(`M${w-m-q+q*.26} ${y+h/2} l${q*.19} ${q*.2} l${q*.34} -${q*.39}`,"km")}</g>`;
+      extra.push(tl=>{ tl.from(`#tk${i}`,{opacity:0,duration:.35,ease:"sine.inOut"},t0+.7); }); });
+  },
+  desk(){   // Sonnet: bốn việc hằng ngày trên bàn, tấm phẳng nhìn thẳng 2x2, việc đang nói sáng xanh
+    const w=400, h=290, gp=28;
+    const ic=[
+      ()=>R(0,0,104,128,"pl",8)+[0,1,2,3,4].map(k=>R(16,20+k*20,k%2?52:72,8,"fm",4)).join(""),
+      ()=>R(0,0,168,122,"pl",8)+R(0,0,168,30,"fl",8)+pa("M0 30 H168 M0 61 H168 M0 92 H168 M56 0 V122 M112 0 V122","ln")+R(58,63,52,27,"fa"),
+      ()=>R(0,0,168,116,"pl",10)+Ci(42,38,13,"fm")+pa("M12 100 L62 56 L92 82 L120 52 L156 100","hi"),
+      ()=>R(0,0,150,122,"pl",8)+R(18,24,96,8,"fl",4)+R(18,46,74,8,"fl",4)+R(18,68,58,8,"fl",4)+pa("M92 104 L140 40 L158 54 L110 116 L88 122 Z","hi")];
+    const wd=[104,168,168,158];
+    IT.slice(0,4).forEach((t,i)=>{ const x=(i%2)*(w+gp), y=(i>>1)*(h+gp);
+      ghost(i,R(x,y,w,h,"pl",16)+R(x+w/2-60,y+60,120,96,"fl",10)+R(x+w/2-100,y+h-62,200,18,"fl",9),at(i,.2+i*.6));
+      piece(`dk${i}`,R(x,y,w,h,"pl",16)+`<g transform="translate(${x+w/2-wd[i]/2} ${y+38})">${ic[i]()}</g>`+`<text class="lbb" x="${x+w/2}" y="${y+h-42}" font-size="40" text-anchor="middle">${rich(t)}</text>`,at(i,.2+i*.6)); });
+  },
+  share(){   // mười khối việc trên sàn, tám khối sáng xanh lần lượt: hơn 80% việc hằng ngày
+    const s=92, g=100, n=V.n??8; let k=0;
+    for(let r=0;r<2;r++) for(let c=0;c<5;c++){ const x=c*g+r*150, y=r*150-c*g, i=k++; svg+=`<g id="sh${i}"><g>${slab(x,y,x+s,y+s,0,64,{r:14})}</g><g id="sa${i}">${slab(x,y,x+s,y+s,0,64,{r:14,acc:i<n})}</g></g>`;
+      extra.push(tl=>{ tl.from(`#sh${i}`,{opacity:0,duration:.35,ease:"sine.inOut"},.05+i*.03); if(i<n) tl.from(`#sa${i}`,{opacity:0,duration:.35,ease:"sine.inOut"},(V.from??.6)+i*.12); }); }
+  },
+  layers(){   // Opus: nhiều lớp thông tin xếp tầng, một cột sáng xuyên qua giữ mọi lớp thẳng hàng; mỗi lớp một nhãn
+    const W=270, G=66, n=Math.min(5,IT.length||4), c=W/2;
+    let gd=""; [[14,14],[W-14,14],[14,W-14],[W-14,W-14]].forEach(([x,y])=>{ gd+=dash([x,y,0],[x,y,G*(n-1)]); }); piece("gd",gd,0);
+    for(let i=0;i<n;i++){ const z=i*G, j=n-1-i; let g=(i?cyl(c,c,30,z-G+8,z,{acc:true}):"")+slab(0,0,W,W,z,z+8,{r:20})
+        +onTop(0,0,z+8,i===n-1?Ci(c,c,34,"ac")+Ci(c,c,10,"fk")+R(28,30,86,10,"fl",5)+R(28,52,58,10,"fl",5)+R(W-110,W-52,82,10,"fl",5)+R(W-88,W-30,60,8,"fl",4):R(28,30,110,10,"fl",5));
+      callout(P(W-8,8,z+4),64,0,IT[j]||""); piece(`ly${i}`,g,at(j,.2+j*.4),{y:-24}); }
+  },
+  well(){   // Fable: giếng nhiều tầng đi sâu xuống, đáy là khối xanh: bài toán suy luận cực sâu
+    const n=5, S0=340, st=30, dz=44; let g="";
+    for(let i=0;i<n;i++){ const m=i*st; const a=pa(H.poly(H.ringAt(P,H.rrect(m,m,S0-m,S0-m,30-i*3,8),-i*dz)),i===0?"pl":"pl");
+      let e=""; if(i) [[m,m],[S0-m,m],[m,S0-m],[S0-m,S0-m]].forEach(([x,y])=>{ e+=dash([x,y,-i*dz],[x,y,-(i-1)*dz]); });
+      piece(`we${i}`,a+e,.1+i*.28,{y:-22}); }
+    const c=S0/2; piece("core",cyl(c,c,38,-(n-1)*dz,-(n-1)*dz+34,{acc:true})+onTop(c,c,-(n-1)*dz+34,Ci(0,0,10,"fk")),.1+n*.28,{y:-60});
+    IT.slice(0,3).forEach((t,i)=>{ const k=[0,2,4][i], m=k*st; callout(P(S0-m-8,m+8,-k*dz),64,0,t); labs.at(-1).id=`we${k}`; });
+  },
+  burn(){   // mức ngốn token: bốn thanh ngang dài dần, thanh cuối dài gần hết khung
+    const w=820, h=92, gp=46, L=V.values||[.14,.32,.6,1];
+    IT.slice(0,4).forEach((t,i)=>{ const y=i*(h+gp+34), a=i===(V.hi??3);
+      piece(`bn${i}`,`<text class="lbb" x="0" y="${y+30}" font-size="40">${rich(t)}</text>`+R(0,y+50,w,56,"fl",14),.05+i*.12);
+      svg+=`<g id="bf${i}">${R(0,y+50,w*L[i],56,a?"ac":"fm",14)}</g>`;
+      extra.push(tl=>tl.from(`#bf${i}`,{attr:{},scaleX:0,transformOrigin:"0% 50%",duration:.95,ease:KIT.smooth},.3+i*.15)); });
+  },
+  effort(){   // thanh kéo Effort phẳng: núm trượt từ thấp lên cao ở giây slide, các cột bên trên cao dần theo
+    const w=780, n=3, t1=V.slide??1.4, lb=IT.length?IT:["Thấp","Vừa","Cao"], X=i=>i*w/(n-1), y0=330;
+    const bars=p=>[...Array(13)].map((_,i)=>{ const u=i/12, x=u*w-20, hh=40+u*u*210, on=u<=p+.02; return R(x,y0-60-hh,40,hh,on?"ac":"pl",8); }).join("");
+    piece("tk",R(0,y0-7,w,14,"fl",7)+[0,1,2].map(i=>Ci(X(i),y0,9,"fm")).join("")+lb.map((t,i)=>`<text class="${i===2?"lbb":"lb"}" x="${X(i)}" y="${y0+96}" font-size="44" text-anchor="middle">${esc(t)}</text>`).join(""),0);
+    const kn=p=>bars(p)+R(0,y0-7,Math.max(14,w*p),14,"fa",7)+`<circle cx="${w*p}" cy="${y0}" r="32" class="pl"/><circle cx="${w*p}" cy="${y0}" r="11" class="fa"/>`;
+    const a=V.p0??0.0, b=V.p1??1; live("kn",p=>kn(a+(b-a)*KIT.smooth(p)),t1,V.sdur??1.3,{fitAt:1});
+  },
+  route(){   // chia việc: mỗi hàng một loại việc bên trái, đường dẫn nối sang model bên phải
+    const w=840, h=150, gp=34, mw=230;
+    IT.slice(0,4).forEach((t,i)=>{ const y=i*(h+gp), [a,b]=String(t).split(">"), on=V.hi===undefined||V.hi===i;
+      const ls=a.split("/"), lh=48;
+      ghost(i,R(0,y,w-mw-120,h,"pl",16)+R(32,y+h/2-33,230,18,"fl",9)+R(32,y+h/2+15,150,18,"fl",9)+pa(`M${w-mw-112} ${y+h/2} H${w-mw-14}`,"ds")+R(w-mw,y,mw,h,"pl",16)+R(w-mw/2-60,y+h/2-9,120,18,"fl",9),at(i,.2+i*.8));
+      piece(`rt${i}`,R(0,y,w-mw-120,h,"pl",16)+ls.map((q,k)=>`<text class="lb" x="32" y="${y+h/2+14+(k-(ls.length-1)/2)*lh}" font-size="40">${rich(q)}</text>`).join("")
+        +pa(`M${w-mw-112} ${y+h/2} H${w-mw-14}`,"ds")+pa(`M${w-mw-30} ${y+h/2-11} l13 11 l-13 11`,"hi")
+        +R(w-mw,y,mw,h,on?"ac":"pl",16)+`<text class="lbb" ${on&&!DARK||on?'style="fill:#0B0B0B"':""} x="${w-mw/2}" y="${y+h/2+16}" font-size="46" text-anchor="middle">${esc(b)}</text>`,at(i,.2+i*.8)); });
+  },
   newchat(){   // mỗi đoạn chat mới là một cửa sổ, chồng lên nhau, ô nhập lời dặn (xanh) lặp lại ở mỗi tầng
     const W=300, Dp=210, G=96;
     [0,1,2].forEach(i=>{ const z=i*G; let g="";
@@ -94,6 +180,7 @@ const S={
       ()=>pa("M40 44 L110 96 L40 148","ds")+Ci(40,44,15,"fm")+Ci(110,96,15,"fm")+Ci(40,148,15,"fa")+Ci(40,148,6,"fk")];
     IT.slice(0,3).forEach((t,i)=>{ const x=i*step;
       const g=slab(x,0,x+W,T,0,Hh,{r:4,b:1.4})+face(x,T,Hh,art[i]());
+      ghost(i,slab(x,0,x+W,T,0,Hh,{r:4,b:1.4}),at(i,.1+i*.45));
       under(P(x+W/2,T,0),46,t); piece(`c${i}`,g,at(i,.1+i*.45)); });
   },
   pingpong(){   // bạn và Claude nhắn qua nhắn lại: tin nhắn bay theo đường cong nét đứt
@@ -165,7 +252,7 @@ const S={
       return g; },.25,Math.min(1.4,D-.4),{fitAt:0});
   },
   time(){   // thời gian hướng dẫn: cột trước cao (xám), cột có Skill thấp (xanh); nét đứt chỉ chỗ giảm
-    const w=96, gx=190, h1=V.h1??280, h2=V.h2??90;
+    const w=96, gx=V.gx??190, h1=V.h1??280, h2=V.h2??90;
     piece("fl",grid(-50,-50,gx+w+50,w+50,40),0);
     live("c1",p=>slab(0,0,w,w,0,Math.max(4,h1*KIT.smooth(p)),{r:18}),.1,.95);
     live("c2",p=>slab(gx,0,gx+w,w,0,Math.max(4,h2*KIT.smooth(p)),{r:18,acc:true}),.55,.95);
@@ -244,7 +331,8 @@ KIT.run(tl=>{
   // nền tối hiện ngay từ khung đầu (cắt thẳng), không mờ dần qua nền sáng thành màu xám
   if(V.eyebrow) KIT.rise(tl,"#eb",0,{y:24});
   if(V.heading) KIT.rise(tl,"#ttl .line>span",.06,{y:40,stagger:.12});
-  anim.forEach(([q,t,o])=>{ tl.from(q,{y:o.y??22,duration:.9,ease:KIT.smooth},t); tl.from(q,{opacity:0,duration:.42,ease:"sine.inOut"},t); KIT.cue(t,"appear","cảnh "+(V.art||"")+" "+q); });
+  anim.forEach(([q,t,o])=>{ if(o.now) return; tl.from(q,{y:o.y??22,duration:.9,ease:KIT.smooth},t); tl.from(q,{opacity:0,duration:.42,ease:"sine.inOut"},t); KIT.cue(t,"appear","cảnh "+(V.art||"")+" "+q); });
+  extra.forEach(f=>f(tl));
   lives.forEach(L=>{ const el=document.getElementById(L.id), pr={_p:0, get p(){return this._p}, set p(v){ this._p=v; el.innerHTML=L.fn(v); }};
     tl.to(pr,{p:1,duration:L.dur,ease:L.ease||"none"},L.t0); });
 });

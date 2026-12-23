@@ -67,6 +67,23 @@ let svg="", anim=[], extra=[];   // anim: [id, giây hiện]
 const piece=(id,inner,t)=>{ svg+=`<g id="${id}">${inner}</g>`; labs.forEach(l=>{ if(!l.id) l.id=id; }); anim.push([`#${id}, [data-p="${id}"]`,t]); };
 
 const A={
+  battery(){   // hạn mức như viên pin phẳng: vạch xanh tắt dần, còn vạch cuối (keep), from/until: giây bắt đầu và kết thúc
+    const n=6, w=96, h=190, gp=12, W0=n*w+(n+1)*gp, t0=V.from??.6, t1=V.until??Math.max(1.4,D-.9);
+    let g=`<rect x="0" y="0" width="${W0}" height="${h}" rx="6" fill="${W}" stroke="${LN}" stroke-width="${SW}"/><rect x="${W0+6}" y="${h/2-34}" width="20" height="68" rx="4" fill="${W}" stroke="${LN}" stroke-width="${SW}"/>`;
+    for(let i=0;i<n;i++) g+=`<rect x="${gp+i*(w+gp)}" y="${gp}" width="${w}" height="${h-2*gp}" rx="3" fill="${S2}"/><rect id="bq${i}" x="${gp+i*(w+gp)}" y="${gp}" width="${w}" height="${h-2*gp}" rx="3" fill="${L}" stroke="${LD}" stroke-width="1.5"/>`;
+    piece("bt",g,0);
+    extra.push(tl=>{ for(let i=V.keep??1;i<n;i++) tl.to(`#bq${i}`,{opacity:0,duration:.35,ease:"sine.inOut"},t0+(n-1-i)*(t1-t0)/(n-1)); });
+  },
+  names(){   // hàng thẻ tên phẳng (2 tới 4 thẻ), thẻ hi sáng xanh
+    const n=it.length, w=n>2?200:320, h=150, gp=20;
+    it.forEach((t,i)=>{ const a=V.hi===i||V.hi==="all"; piece(`nm${i}`,`<rect x="${i*(w+gp)}" y="0" width="${w}" height="${h}" rx="6" fill="${a?L:W}" stroke="${a?LD:LN}" stroke-width="${SW}"/>`
+      +Array.from({length:n>2?i+1:0},(_,k)=>`<circle cx="${i*(w+gp)+w/2-(i*9)+k*18}" cy="38" r="5" fill="${a?INK:G2}"/>`).join("")+`<text class="lbb" ${a?`style="fill:${INK}"`:""} x="${i*(w+gp)+w/2}" y="${n>2?100:95}" font-size="${n>2?46:58}" text-anchor="middle">${esc(t)}</text>`,at(i)); });
+  },
+  follow(){   // nút Follow phẳng, con trỏ bấm vào
+    const w=560, h=150;
+    piece("fb",`<rect x="0" y="0" width="${w}" height="${h}" rx="6" fill="${L}" stroke="${LD}" stroke-width="${SW}"/><path d="M92 ${h/2-26} v52 M66 ${h/2} h52" stroke="${INK}" stroke-width="7" stroke-linecap="square"/><text class="lbb" style="fill:${INK}" x="${w/2+44}" y="${h/2+24}" font-size="70" text-anchor="middle">${esc(V.label??"Follow")}</text>`,.1);
+    piece("fc",`<path d="M${w-70} ${h-38} l0 92 l24 -20 l16 36 l18 -8 l-16 -35 l32 -3 Z" fill="${W}" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/>`,.7);
+  },
   none(){},
   fail(){   // kết quả không như ý: một văn bản AI trả về, vài dòng bị gạch, khối cảnh báo nổi lên ở góc
     const w=400, d=290;

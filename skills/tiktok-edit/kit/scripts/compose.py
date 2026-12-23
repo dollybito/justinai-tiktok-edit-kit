@@ -33,9 +33,12 @@ def use_vision(): return SEG.exists() and os.environ.get("TIKTOK_SEG") != "media
 hexbgr = lambda h: tuple(int(h[i:i + 2], 16) for i in (5, 3, 1))
 BGS = {"ivory": hexbgr(COL["bg_light"]), "charcoal": hexbgr(COL["grey_dark"]), "black": hexbgr(COL["bg"])}
 # Nền ảnh thật sau người (Justin 22/12/2026): căn phòng làm việc sáng, ấm, tối giản; làm nhoè như chụp xoá phông để đồ hoạ trên đầu vẫn nổi
-BGIMG = {"room": ROOT / "assets/backgrounds/room_light.png", "grid": ROOT / "assets/backgrounds/dot_grid.png"}   # grid: nền chấm lưới sáng Justin chọn 22/12/2026 (mặc định)
+BGIMG = {"paper": ROOT / "assets/backgrounds/dot_grid.png", "room": ROOT / "assets/backgrounds/room_light.png", "grid": ROOT / "assets/backgrounds/dot_grid.png"}   # grid: nền chấm lưới sáng Justin chọn 22/12/2026 (mặc định)
 _bgc = {}
 def bg_image(name):
+    if name == "paper" and name not in _bgc:   # giấy ngà có chấm mờ, cùng tông với cảnh vẽ tay (Justin 24/12/2026)
+        im = cv2.resize(cv2.imread(str(BGIMG["grid"])), (W, H), interpolation=cv2.INTER_AREA).astype(np.float32); d = (im - np.median(im)) * .7
+        _bgc[name] = np.clip(np.array([240, 246, 248], np.float32) + d, 0, 255).astype(np.uint8)
     if name not in _bgc:
         im = cv2.resize(cv2.imread(str(BGIMG[name])), (W, H), interpolation=cv2.INTER_AREA)
         if name == "grid":   # chấm lưới mờ thêm 40% để không tranh với chữ và đồ hoạ
@@ -46,12 +49,10 @@ def bg_image(name):
         y = np.arange(H, dtype=np.float32)[:, None, None]; k = .5 * np.clip((1150 - y) / 450, 0, 1)
         _bgc[name] = (im * (1 - k) + np.array(BGS["ivory"], np.float32) * k).astype(np.uint8)
     return _bgc[name]
-# Chỉnh màu mặt người: bớt ám xanh xám, da ấm vừa, tương phản rõ hơn. Nền thật thì thêm viền tối nhẹ.
-GRADE = "colorbalance=rs=.015:gs=-.01:bs=-.035:rm=.025:gm=-.005:bm=-.03:rh=.01:bh=-.02,eq=contrast=1.08:saturation=1.1:gamma=0.97,curves=all='0/0.02 0.25/0.225 0.75/0.775 1/0.985'"
+# Người giữ đúng màu lúc quay, không chỉnh màu (Justin 23/12/2026: bản làm sáng da bị trắng bệt)
 VIGNETTE = "vignette=angle=PI/5.5"
-ROOM_GRADE = "colorbalance=rs=-.01:gs=0:bs=.01:rm=-.01:bm=.01,eq=brightness=.045:contrast=.96:saturation=.9,curves=all='0/0.03 0.5/0.57 1/1'"   # da sáng, trắng hơn (Justin 22/12/2026), hợp nền sáng
 CARD_X, CARD_Y, CARD_W, CARD_H = 0, 0, 1080, 560   # màn hình đúng tỉ lệ bản quay (3840x1990), sát mép trên, tràn bề ngang, góc vuông, không hở trắng (Justin 22/12/2026)
-MW = 720   # bề ngang ảnh đưa vào máy tách nền
+MW = 1080   # tách nền ở đúng cỡ khung quay để mép tóc và ngón tay gọn (Justin 23/12/2026: bản 720 bị thô)
 
 class Masker:
     """Mặt nạ người cho từng khung, lưu lại theo đoạn để dựng lại không phải tách lại."""
@@ -73,21 +74,53 @@ class Masker:
         else:
             if Masker._py is None: Masker._py = PySeg()
             m = Masker._py(small).astype(np.float32)
-        if s.prev is not None: m = .65 * m + .35 * s.prev   # bớt nhấp nháy ở mép tóc
+        if s.prev is not None and s.prev.shape == m.shape: m = np.where(np.abs(m - s.prev) < 70, .65 * m + .35 * s.prev, m)   # bớt nhấp nháy ở mép tóc, chỗ tay đang vung thì không kéo bóng mờ
         s.prev = m; m = m.astype(np.uint8); s.out.append(m); return m
     def save(s, n):
         if s.cache is None and len(s.out) == n: s.f.parent.mkdir(parents=True, exist_ok=True); np.savez_compressed(s.f, m=np.stack(s.out))
 
-def person(c, img, mask, fx, fy, scale, tx, ty, alpha=1.0):
-    """Đặt người (đã có mặt nạ) lên khung c: điểm mặt (fx,fy) của ảnh rơi vào (tx,ty), phóng scale lần so với ảnh gốc."""
-    ih, iw = img.shape[:2]; s = scale
-    ty = max(ty, H - (1 - fy) * ih * s)   # thân người luôn chạm đáy khung, không lơ lửng
-    M = np.float32([[s, 0, tx - fx * iw * s], [0, s, ty - fy * ih * s]])
-    fg = cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    k = iw / mask.shape[1]; Mm = M.copy(); Mm[:, :2] *= k   # mặt nạ nhỏ hơn ảnh: phóng thẳng khi đặt
-    a = cv2.warpAffine(mask, Mm, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)   # ngoài khung gốc là trong suốt, không kéo vệt
-    a = cv2.GaussianBlur(a, (3, 3), 0).astype(np.float32)[..., None] / 255 * alpha
+def clean_edge(img, mask, junk=None):
+    """Viền sạch: bỏ mảnh ghế, đồ vật lẻ; mép gọn lại; màu ở mép lấy từ phía trong người nên không còn ám màu tường."""
+    a = mask.astype(np.float32) / 255
+    if junk:   # [x0,x1,y0,y1] theo ảnh gốc: chỗ có lưng ghế lộ sau vai, chỉ giữ áo tối và da sáng
+        x0, x1, y0, y1 = junk; q = cv2.GaussianBlur(img[y0:y1, x0:x1], (0, 0), 1.2).astype(np.int16); v = q.max(2); r = a[y0:y1, x0:x1]; el = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
+        bad = cv2.morphologyEx(((v > 92) & (v < 205) & (q[..., 2] - q[..., 0] > 12) & (r > .15)).astype(np.uint8), cv2.MORPH_OPEN, el(5))
+        if bad.any():   # quanh mảnh ghế: người chỉ còn là phần áo tối, theo đúng đường sáng tối của vai; bỏ sợi viền mỏng còn dính
+            near = np.clip(cv2.GaussianBlur(cv2.dilate(bad, el(45)).astype(np.float32), (0, 0), 6) * 1.6, 0, 1); d = np.where(v >= 205, 1, np.clip((106 - v) / 24, 0, 1)).astype(np.float32); p = cv2.copyMakeBorder(d, 20, 20, 20, 20, cv2.BORDER_REPLICATE)
+            p = cv2.dilate(cv2.erode(p, el(13)), el(13))[20:-20, 20:-20]; a[y0:y1, x0:x1] = r * (1 - near) + np.minimum(r, cv2.GaussianBlur(np.minimum(d, p), (0, 0), 1.6)) * near
+    n, lb, st, _ = cv2.connectedComponentsWithStats((a > .5).astype(np.uint8), connectivity=4)
+    if n > 2:
+        k = 1 + int(np.argmax(st[1:, 4])); keep = np.isin(lb, [i for i in range(1, n) if i == k or st[i, 4] > 2500]).astype(np.uint8); a *= cv2.dilate(keep, np.ones((9, 9), np.uint8))
+    core = cv2.erode((a > .97).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(np.float32); f = img.astype(np.float32)
+    ys, xs = np.where((a > .02) & (core < 1))
+    if len(ys):   # chỉ tính trong khung bao người
+        y0, y1, x0, x1 = max(0, ys.min() - 20), ys.max() + 20, max(0, xs.min() - 20), xs.max() + 20; F_, C_ = f[y0:y1, x0:x1], core[y0:y1, x0:x1]
+        d = cv2.GaussianBlur(C_, (0, 0), 5); ext = cv2.GaussianBlur(F_ * C_[..., None], (0, 0), 5) / np.maximum(d, 1e-3)[..., None]
+        w = cv2.GaussianBlur((1 - C_) * (d > .004), (0, 0), 1.2)[..., None]; f[y0:y1, x0:x1] = F_ * (1 - w) + ext * w
+    return f.clip(0, 255).astype(np.uint8), (np.clip((a - .12) / .86, 0, 1) * 255).astype(np.uint8)
+
+def person(c, img, mask, s, tx, ty, alpha=1.0, junk=None):
+    """Đặt người lên khung c: ảnh gốc phóng s lần, góc trên trái ở (tx, ty). Khung quay luôn phủ hết bề ngang nên tay bị cắt bởi chính mép video, không bị cắt giữa khung."""
+    img, mask = clean_edge(img, mask, junk); M = np.float32([[s, 0, tx], [0, s, ty]])
+    fg = cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    a = cv2.warpAffine(mask, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0).astype(np.float32)[..., None] / 255 * alpha
     c[:] = (fg * a + c * (1 - a)).astype(np.uint8)
+
+def band(c, img, mask, s, tx, ty, y, h, drop, st):
+    """Dải người nói sát đáy, nền tường thật. Khung quay dọc hẹp hơn dải nên hai bên được nối dài bằng chính màu và vân của bức tường."""
+    iw = img.shape[1]; x0, w = round(tx), round(iw * s); M = np.float32([[s, 0, 0], [0, s, ty - y]])
+    f = cv2.warpAffine(cv2.GaussianBlur(img, (0, 0), .4 / s), M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); m = cv2.warpAffine(mask, M, (w, h), flags=cv2.INTER_LINEAR)
+    m = cv2.GaussianBlur(cv2.dilate(m, np.ones((25, 25), np.uint8)).astype(np.float32) / 255, (0, 0), 8)[..., None]
+    q = lambda x, v: np.stack([np.ones_like(x), x, v, x * x, v * v, x * v], -1); gx, gy = np.meshgrid(np.arange(w) / w * 2 - 1, np.arange(h) / h * 2 - 1); k = m[::8, ::8, 0] < .02
+    A = np.linalg.lstsq(q(gx, gy)[::8, ::8][k], f[::8, ::8][k], rcond=None)[0]; A = st["wall"] = .1 * A + .9 * st["wall"] if "wall" in st else A
+    X, Y = np.meshgrid((np.arange(W) - x0) / w * 2 - 1, np.arange(h) / h * 2 - 1); e = np.maximum(np.abs(X) - 1, 0); X = np.sign(X) * (np.minimum(np.abs(X), 1) + .25 * (1 - np.exp(-e / .25)))
+    o = (q(X, Y) @ A).astype(np.float32); r = (f - (q(gx, gy) @ A)) * (1 - m); r *= 1 - np.clip(cv2.GaussianBlur(cv2.dilate((cv2.GaussianBlur(np.abs(r).max(2), (0, 0), 3) > 9).astype(np.float32), np.ones((31, 31), np.uint8)), (0, 0), 8), 0, 1)[..., None]   # tay vung ra mép không bị soi gương sang phần nối dài
+    R = min(W, x0 + w); a = min(x0, w); b = min(W - R, w)
+    if a > 0: o[:, x0 - a:x0] += r[:, :a][:, ::-1]
+    if b > 0: o[:, R:R + b] += r[:, -b:][:, ::-1]
+    d = np.minimum(np.arange(w), np.arange(w)[::-1]) / 36; al = np.clip(d, 0, 1)[None, :, None]; al = al * al * (3 - 2 * al); inn = q(gx, gy) @ A + r
+    L = max(0, -x0); o[:, x0 + L:R] = (f * al + inn * (1 - al))[:, L:L + R - x0 - L]; o = o.clip(0, 255).astype(np.uint8); o[:2] = (20, 15, 11)
+    if drop < h: c[y + drop:y + h] = o[:h - drop]
 
 class Layer:
     """Đọc lớp minh hoạ nền trong suốt (ProRes 4444) theo khung hình của cả video."""

@@ -30,6 +30,7 @@ def stage(name, vars_, dur):
     if not (src / "index.html").exists():
         raise SystemExit(f"Không có template '{name}'. Hiện có: {', '.join(list_templates())}")
     dur = round(dur * FPS) / FPS
+    if "draw" in vars_: vars_ = dict(vars_, code=absp(vars_["draw"]).read_text())   # hình vẽ riêng của cảnh: đổi nét vẽ thì render lại
     h = hashlib.sha1()
     for f in sorted([*src.rglob("*"), *(TPL / "_shared").rglob("*"), KIT / "brand.json"]):
         if f.is_file(): h.update(f.read_bytes())

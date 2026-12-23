@@ -3,7 +3,7 @@
   python scripts/build.py            # ra workspace/ban_thu.mp4
   python scripts/build.py --still 3.5 8.2        # xem nhanh vài khung hình, không xuất cả video
 """
-import argparse, re, time
+import argparse, re, sys, time
 import cv2, numpy as np
 from common import *
 from media import scene_at, voice_path
@@ -12,7 +12,19 @@ import compose as cp
 import render_template as rt
 
 BG = tuple(int(COL["bg"][i:i + 2], 16) for i in (5, 3, 1))
-PFH, PFY = 265, 1130                               # cỡ mặt và tâm mặt cố định của người tách nền
+HEAD_TOP, CHIN = int(os.environ.get("HEAD_TOP", 716)), 600   # đỉnh đầu người tách nền ở y 716, đầu tới cằm khoảng 600px: đủ to để khung quay phủ hết bề ngang, không mất tay (Justin 23/12/2026)
+def person_fit(P, tk, iw, ih, t):
+    """(phóng, x, y, vùng ghế) cố định cho cả lần quay, không bám theo mặt từng khung nên người không trôi. plan.person: [{from, x, top, chin, junk}] theo điểm ảnh gốc."""
+    L = [q for q in P.p.get("person", []) if q["from"] <= t + .3]   # cảnh hay bắt đầu ngay trước chỗ đổi lần quay
+    if L: q = max(L, key=lambda q: q["from"])
+    else:   # chưa đo thì suy từ mặt: đỉnh đầu cao hơn tâm mặt khoảng 1,12 lần cỡ mặt
+        A = np.array(tk["pts"]); x, y, h = np.median(A[:, 1]) * iw, np.median(A[:, 2]) * ih, np.median(A[:, 3]) * ih; q = dict(x=x, top=y - 1.12 * h, chin=y + .5 * h)
+    if BAND: s = CHIN / (q["chin"] - q["top"]); return s, W / 2 - q["x"] * s, HEAD_TOP - q["top"] * s, None
+    s = max(W / iw * 1.03, CHIN / (q["chin"] - q["top"]), min(W / iw * 1.07, (W / 2 - 44) / q["x"])); top = HEAD_TOP
+    return s, min(0, max(W - iw * s, W / 2 - q["x"] * s)), max(top - q["top"] * s, H - ih * s), q.get("junk")
+# Người nói nằm trong dải liền sát đáy, giữ nguyên nền lúc quay, cao gần 1/4 video (Justin 24/12/2026: không tách nền, không để khung lơ lửng giữa màn hình). PERSON=big: người tách nền cỡ lớn, chỉ để lấy khung hình thumbnail
+BAND = None if os.environ.get("PERSON") == "big" else (1450, 470)   # y, cao
+if BAND: HEAD_TOP, CHIN = BAND[0] + 30, 335
 PANEL = (24, 290, 1032, 970)
 SC_FY = 1010   # tâm mặt khi view = screencard: người đứng dưới thẻ màn hình và dải bước
 SF_H = 1140                                        # view = screenfull: màn hình demo tràn bề ngang y 0 đến 1140, không có người, dải bước nằm ngay dưới (Justin 22/12/2026)                       # khung màn hình khi view = screen
@@ -24,7 +36,7 @@ class Plan:
     def __init__(s, p):
         s.p = p; s.ing = load(WORK / "ingest.json"); s.tr = load(WORK / "transcript.json")
         s.words = [w for g in s.tr["segments"] for w in g["words"]]
-        f = 0; s.seg = []; s.sp = float(p.get("speed", 1.05))   # tốc độ lời nói, mặc định 1.05 (Justin 22/12/2026), giữ cao độ
+        f = 0; s.seg = []; s.sp = float(p.get("speed", .98))   # tốc độ lời nói, mặc định 0.98 (Justin 24/12/2026), giữ cao độ
         for i, g in enumerate(p["segments"]):
             n = max(1, round((g["end"] - g["start"]) / s.sp * FPS))
             s.seg.append(dict(g, i=i, f0=f, n=n)); f += n
@@ -78,7 +90,7 @@ class Reader:
         vf = ([f"setpts=PTS/{rate:.5f}"] if rate != 1 else []) + [f"fps={FPS}", f"scale={s.w}:{s.h}:flags=bicubic" + ("" if i["transfer"] else ":in_color_matrix=bt709")]
         hdr = {"arib-std-b67": "hlg", "smpte2084": "pq"}.get(i["transfer"])
         if hdr: vf += ["format=rgb48le", f"lut3d=file='{hdr}_to_sdr.cube'"]
-        if grade: vf += [cp.GRADE] + ([cp.VIGNETTE] if grade == "real" else [cp.ROOM_GRADE])
+        if grade == "real": vf += [cp.VIGNETTE]   # màu da giữ đúng như lúc quay
         pad = max(0, -start)   # file bắt đầu trễ hơn: giữ khung đầu
         s.pad = round(pad * FPS); start = max(0, start)
         s.p = subprocess.Popen([FFMPEG, "-v", "fatal", "-ss", f"{start:.5f}", "-i", str(file), "-an", "-vf", ",".join(vf),
@@ -139,16 +151,17 @@ def segment_frames(P, g, logo, only=None, behind=()):
     if v in ("face", "split", "cutout", "screencard"): R["face"] = src_info(P, g, "face")
     if v in ("screen", "split"): R["screen"] = src_info(P, g, "screen")
     if v in ("broll", "screencard", "screenfull"): R["broll"] = (dict(file=g["broll"]), g.get("broll_start", 0))
-    need = 1080 * max(1, g.get("zoom", 1)); rd = {}
+    need = 1080 * max(1, g.get("zoom", 1)); rd = {}; rd_ = {}
     for k, (o, t) in R.items():
         if source.is_image(o["file"]): rd[k] = Still(absp(o["file"]), need)
         else: rd[k] = Reader(absp(o["file"]), t, n, 2400 if k == "broll" and v in ("screencard", "screenfull") else need, rate=sp * (g.get("broll_speed", 1) if k == "broll" else 1),
                              grade=("cut" if cut else "real") if k == "face" and v in ("face", "cutout", "screencard") else None)
     tk = {k: (reframe.track_face if k == "face" else reframe.track_screen)(o["file"]) for k, (o, _) in R.items() if k != "broll"}
     pick = mk = None; mask = rounded(PANEL[2], PANEL[3]); bgn = g.get("bg", "grid"); bgc = cp.bg_image(bgn) if bgn in cp.BGIMG and cut else cp.BGS.get(bgn, cp.BGS["ivory"])   # cảnh đồ hoạ toàn màn hình vẫn nền trơn
-    ms = cp.Masker(f"{R['face'][0]['file']}|{R['face'][1]:.4f}|{n}|{sp}") if cut else None
+    ms = cp.Masker(f"{sig(absp(R['face'][0]['file']))}|{R['face'][1]:.4f}|{n}|{sp}") if cut else None
     nxt = next((x for x in P.seg if x["f0"] > g["f0"]), None)
     fade_out = cut and g.get("person_out", nxt is not None and nxt.get("view") == "card")
+    prv = next((x for x in reversed(P.seg) if x["f0"] < g["f0"]), None); slide_in = cut and prv is not None and prv.get("view") == "card"
     for i in range(n):
         fr = {k: r.read() for k, r in rd.items()}
         if only is not None and i != only: continue
@@ -160,10 +173,9 @@ def segment_frames(P, g, logo, only=None, behind=()):
             for L in behind:
                 im = L.frame(g["f0"] + i)
                 if im is not None: cp.blend(c, im)
-            t = R["face"][1] + i * sp / FPS; x, y, fh = (float(reframe.at(tk["face"], t, k)) for k in (1, 2, 3))
-            if "face_xy" in g: x, y = g["face_xy"]
-            im = fr["face"]; ih = im.shape[0]; m = ms.get(i, im)
-            # người luôn cùng chỗ, cùng cỡ trong mọi cảnh tách nền (Justin 22/12/2026): giữa, phía dưới, mặt cao PFH px; đồ hoạ xếp ở vùng phía trên đầu
+            im = fr["face"]; ih, iw = im.shape[:2]; m = ms.get(i, im)
+            if i == 0 or "fit" not in rd_: rd_["fit"] = person_fit(P, tk["face"], iw, ih, R["face"][1])
+            s_, x_, y_, junk = rd_["fit"]
             # demo (screencard): màn hình đúng tỉ lệ 3840x1990 ở trên (1080x560), dải bước ngay dưới, người đứng thấp hơn ở dưới (Justin 22/12/2026)
             # màn hình demo nằm SAU người: vẽ màn hình trước, người đè lên, không bao giờ che đầu (Justin 22/12/2026)
             if v == "screencard": cp.card(c, fr["broll"], g.get("keys", [[0, .5, .5, 1]]), i / FPS, g.get("card_in", False), g.get("card_rect"), g.get("card_drop"))
@@ -171,7 +183,10 @@ def segment_frames(P, g, logo, only=None, behind=()):
             al, dy = 1.0, 0
             if fade_out:
                 u = smooth(min(1, (n - 1 - i) / (.6 * FPS))); al, dy = u, round(50 * (1 - u))
-            cp.person(c, im, m, x, y, g.get("person_scale", 1) * PFH / max(fh * ih, 1), W * g.get("face_x", .5), g.get("face_ty", SC_FY if v == "screencard" else PFY) + dy, al)
+            if BAND and v == "cutout":   # trượt lên khi vào, trượt xuống khi sang cảnh đồ hoạ
+                u = min(1.0 if not slide_in else smooth(min(1, (i + 1) / (.45 * FPS))), smooth(min(1, (n - 1 - i) / (.45 * FPS))) if fade_out else 1.0)
+                cp.band(c, im, m, s_, x_, y_, *BAND, round(BAND[1] * (1 - u)), rd_); yield c; continue
+            cp.person(c, im, m, s_, x_, y_ + dy + (g.get("card_push", 0) if v == "screencard" else 0), al, junk)
             yield c; continue
         if "face" in fr:
             t = R["face"][1] + i * sp / FPS; x, y, fh = (float(reframe.at(tk["face"], t, k)) for k in (1, 2, 3))
@@ -208,6 +223,14 @@ def segment_frames(P, g, logo, only=None, behind=()):
     if ms and only is None: ms.save(n)
     for r in rd.values(): r.close()
 
+def masks(P, g):
+    """Chỉ tách nền một đoạn rồi lưu lại."""
+    o, t = src_info(P, g, "face"); ms = cp.Masker(f"{sig(absp(o['file']))}|{t:.4f}|{g['n']}|{P.sp}")
+    if ms.cache is not None: return
+    r = Reader(absp(o["file"]), t, g["n"], 1080, rate=P.sp)
+    for i in range(g["n"]): ms.get(i, r.read())
+    r.close(); ms.save(g["n"])
+
 ISO = ROOT / ".tools/bin/voiceiso"
 def isolate(raw, x, mix=90):
     """Tách giọng khỏi tiếng vang phòng bằng bộ lọc Voice Isolation có sẵn của macOS, bù độ trễ cho khớp môi. Không có thì giữ nguyên."""
@@ -234,7 +257,7 @@ def voice(P):
         o = round(g["f0"] * SPF * sp); x[o:o + len(s)] = s
     import soundfile as sf
     raw, out = WORK / "voice_raw.wav", WORK / "voice.wav"; sf.write(raw, x, SR)
-    raw = isolate(raw, x)   # bớt vang phòng (Justin 22/12/2026)
+    if P.p.get("isolate", True): raw = isolate(raw, x)   # bớt vang phòng (Justin 22/12/2026); video ghép từ join_takes.py đã tách vang sẵn thì "isolate": false
     x = x[:round(P.n * SPF * sp)]; tempo = f"atempo={sp:.4f}," if sp != 1 else ""
     chain = "highpass=f=70,acompressor=threshold=-24dB:ratio=2.5:attack=8:release=160"
     lufs = lambda p, c="anull": float(subprocess.run([FFMPEG, "-nostats", "-i", str(p), "-af", f"{c},ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr.split("Integrated loudness:")[1].split("I:")[1].split("LUFS")[0])
@@ -314,8 +337,16 @@ def graph(ovs, trans=()):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--plan", default=str(WORK / "plan.json")); ap.add_argument("--out")
-    ap.add_argument("--still", type=float, nargs="+"); ap.add_argument("--nocap", action="store_true"); ap.add_argument("--engine", default="auto")
+    ap.add_argument("--masks", type=int, nargs="+"); ap.add_argument("--still", type=float, nargs="+"); ap.add_argument("--nocap", action="store_true"); ap.add_argument("--engine", default="auto")
     a = ap.parse_args(); t0 = time.time(); P = Plan(load(a.plan)); print(f"Dựng {len(P.seg)} đoạn, dài {P.total:.1f}s")
+    cuts = [g["i"] for g in P.seg if g.get("view") in ("cutout", "screencard")]
+    if a.masks is not None:
+        for i in a.masks: masks(P, P.seg[i])
+        raise SystemExit(0)
+    if not a.still and cuts:   # tách nền các đoạn có người, 3 tiến trình cùng lúc
+        J = [subprocess.Popen([sys.executable, __file__, "--plan", a.plan, "--masks", *map(str, cuts[k::3])]) for k in range(3) if cuts[k::3]]
+        if any(p.wait() for p in J): raise SystemExit("Tách nền lỗi")
+        print(f"  tách nền xong {len(cuts)} đoạn ({time.time()-t0:.0f}s)")
     ovs, ev, warn = prepare(P, a.engine); logo = logos() if P.p.get("logo", True) else None; rt.close_browser()
     ins, fc = graph(ovs, P.trans); one = lambda f: next(segment_frames(P, g := next(g for g in P.seg if g["f0"] <= f < g["f0"] + g["n"]), logo, f - g["f0"], P.behind))
     mixer = transitions.Compositor(P.trans, ovs, one)

@@ -40,6 +40,11 @@ def step_skills(proj):
         shutil.copytree(src, dst)
     for name in ("tiktok-edit", "tiktok-thumbnail"): (SKILLS / name / "project_path.txt").write_text(str(proj) + "\n", encoding="utf-8")
 
+def merge_motifs(new, old):
+    """Thêm vào sổ của máy các video mới có trong kho, không xoá dòng nào máy đã ghi."""
+    have = old.read_text(encoding="utf-8"); add = [b for b in new.read_text(encoding="utf-8").split("\n## ")[1:] if f"## {b.splitlines()[0]}" not in have.splitlines()]
+    if add: old.write_text(have.rstrip() + "\n" + "".join(f"\n## {b.strip()}\n" for b in add), encoding="utf-8")
+
 def step_project(proj):
     say("2/8 Dựng thư mục dự án", proj)
     for d in ("input_raw/source", "input_raw/thumbnail", "workspace", "output_final", "assets/motion_refs", "assets/thumbnail_refs", ".tools/bin"):
@@ -48,6 +53,7 @@ def step_project(proj):
         for f in kit.rglob("*"):
             if f.is_file():
                 t = proj / f.relative_to(kit)
+                if f.name == "used_motifs.md" and t.exists(): merge_motifs(f, t); continue   # sổ hình đã dùng: giữ phần máy này tự ghi
                 t.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, t)   # script, mẫu, font luôn lấy bản mới nhất trong kho
     for f in ("CLAUDE.md",):
         if not (proj / f).exists(): shutil.copy2(REPO / "project_template" / f, proj / f)
@@ -94,8 +100,8 @@ def step_native(proj):
     if not shutil.which("swiftc"):
         say("   Chưa có Xcode Command Line Tools: dùng bộ tách nền của Google. Muốn nét hơn thì chạy `xcode-select --install` rồi cài lại"); return
     for n in ("personseg", "voiceiso"):
-        o = proj / ".tools/bin" / n
-        if not o.exists():
+        o = proj / ".tools/bin" / n; src = proj / f"scripts/native/{n}.swift"
+        if not o.exists() or src.stat().st_mtime > o.stat().st_mtime:   # bản cập nhật có mã mới thì dựng lại
             try: run(["swiftc", "-O", proj / f"scripts/native/{n}.swift", "-o", o], stderr=subprocess.DEVNULL)
             except subprocess.CalledProcessError: say(f"   Không dựng được {n}, dùng cách thay thế")
 

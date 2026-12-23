@@ -4,7 +4,7 @@ from PIL import ImageFont
 from common import *
 
 C = BRAND["caption"]; FONT = KIT / BRAND["fonts"]["caption_file"]
-CY = {"face": 1290, "split": 985, "screen": 1345, "broll": 1290, "card": 1365, "cutout": 1360, "screencard": 1365, "screenfull": 1350}   # tâm dòng phụ đề theo bố cục
+CY = {"face": 1290, "split": 985, "screen": 1345, "broll": 1290, "card": 1365, "cutout": 1365, "screencard": 1365, "screenfull": 1350}   # tâm dòng phụ đề theo bố cục
 norm = lambda w: re.sub(r"[^\w%]", "", w.lower())
 
 def ass_color(h): return f"&H00{h[5:7]}{h[3:5]}{h[1:3]}&".upper()
@@ -20,7 +20,7 @@ def groups(words):
     """words: [{w,s,e,view,hide}] theo thời gian đầu ra. Ngắt theo câu, chỗ nghỉ, đổi cảnh; rồi chia đều 3-5 từ."""
     ph, cur = [], []
     for w in words:
-        if cur and (w["s"] - cur[-1]["e"] > .35 or w["view"] != cur[-1]["view"] or w["hide"] != cur[-1]["hide"] or re.search(r"[.?!:;]$", cur[-1]["w"])
+        if cur and (w["s"] - cur[-1]["e"] > (.8 if len(cur) == 1 and not re.search(r"[.?!,]$", cur[-1]["w"]) else .35) or w["view"] != cur[-1]["view"] or w["hide"] != cur[-1]["hide"] or re.search(r"[.?!:;]$", cur[-1]["w"])
                     or (cur[-1]["w"].endswith(",") and len(cur) >= 3)): ph.append(cur); cur = []
         cur.append(w)
     if cur: ph.append(cur)
@@ -31,8 +31,8 @@ def groups(words):
         n = len(q); best = [0] + [1e9] * n; prev = [0] * (n + 1)
         for j in range(1, n + 1):
             for i in range(max(0, j - mx), j):
-                mid = sum(50 for x in q[i + 1:j] if x.get("brk")); split = 0 if i == 0 or q[i].get("brk") else 12 * bool(q[i].get("glue")) - (5 if q[i - 1]["w"].endswith(",") else 0)
-                c = best[i] + (j - i - 4) ** 2 + mid + split
+                mid = sum(50 for x in q[i + 1:j] if x.get("brk")); split = 0 if i == 0 or q[i].get("brk") else (12 * bool(q[i].get("glue")) + 40 * bool(q[i].get("cw"))) - (5 if q[i - 1]["w"].endswith(",") else 0)
+                c = best[i] + (j - i - 4) ** 2 + mid + split + (7 if j - i > 1 and width(" ".join(x["w"] for x in q[i:j]), C["size"]) > 2 * (SAFE["x1"] - W // 2) - 24 else 0)   # ưu tiên một dòng
                 if c < best[j]: best[j], prev[j] = c, i
         cuts = [n]
         while cuts[-1]: cuts.append(prev[cuts[-1]])
@@ -56,6 +56,13 @@ def keyset(words, keywords):
 def build(words, keywords, path, total):
     hit = keyset(words, keywords)
     for i, w in enumerate(words): w["k"] = i; w["glue"] = i in hit and i - 1 in hit and not words[i - 1]["w"].endswith((".", ","))
+    cw = [k.strip() for k in (KIT / "compounds.txt").read_text().replace("\n", ",").split(",") if k.strip()] if (KIT / "compounds.txt").exists() else []   # từ ghép không được tách đôi giữa hai cụm hay hai dòng
+    n = [norm(w["w"]) for w in words]
+    for k in cw:
+        q = [norm(x) for x in k.split()]
+        for i in range(len(n) - len(q) + 1):
+            if n[i:i + len(q)] == q and not any(words[j]["w"][-1] in ".,?!" for j in range(i, i + len(q) - 1)):
+                for j in range(i + 1, i + len(q)): words[j]["cw"] = True
     gs, maxw = groups(words); size = C["size"]
     cx = W // 2
     tc = lambda t: f"{int(t//3600)}:{int(t%3600//60):02}:{t%60:05.2f}"
@@ -81,7 +88,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         tok = [w["w"] for w in g]
         line, fs = [list(range(len(g)))], size
         if width(" ".join(tok), fs) > maxw:   # quá rộng thì chia 2 dòng cân nhau
-            k = min(range(1, len(tok)), key=lambda k: max(width(" ".join(tok[:k]), fs), width(" ".join(tok[k:]), fs))) if len(tok) > 1 else 0
+            k = min(range(1, len(tok)), key=lambda k: max(width(" ".join(tok[:k]), fs), width(" ".join(tok[k:]), fs)) + 260 * bool(g[k].get("cw"))) if len(tok) > 1 else 0
             if k: line = [list(range(k)), list(range(k, len(tok)))]
             while max(width(" ".join(tok[i] for i in l), fs) for l in line) > maxw and fs > 40: fs -= 2
         esc = lambda x: x.replace("{", "(").replace("}", ")")

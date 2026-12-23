@@ -1,6 +1,6 @@
 # Bộ edit video TikTok JustinAI
 
-Bộ công cụ cho Claude Code tự dựng video TikTok dọc 9:16 từ video quay mặt: cắt ghép, phụ đề động, thẻ chữ, biểu đồ, hình minh hoạ, hiệu ứng âm thanh (không nhạc nền), kèm thumbnail. Theo đúng thương hiệu JustinAI.
+Bộ công cụ cho Claude Code tự dựng video TikTok dọc 9:16 từ video quay mặt: cắt ghép, phụ đề động, thẻ chữ, biểu đồ, minh hoạ vẽ tay (bút lông mực đen và lime, có dàn nhân vật), hiệu ứng âm thanh (không nhạc nền), kèm thumbnail. Theo đúng thương hiệu JustinAI.
 
 Chạy được trên **Mac** và **Windows**.
 
@@ -18,6 +18,13 @@ Claude tự làm hết. Lần đầu tải khoảng 3 GB và mất 10 đến 30 
 4. Góp ý theo giây ("giây 12 chữ to hơn"). Ưng rồi thì nói **"chốt video này"**.
 
 Video xong nằm trong `output_final/`, chia theo tháng.
+
+## Mới (24/12/2026)
+- Art direction vẽ tay cho mọi minh hoạ: mỗi câu một hình riêng, vẽ bằng mẫu `draw`.
+- 13 nhân vật mới, đa dạng tuổi, dáng, tóc, da, nghề (xem `skills/tiktok-edit/references/characters.jpg`).
+- Không lặp hình giữa các video: có sổ hình đã dùng, lúc dựng báo `LẶP HÌNH` nếu cảnh giống video trước.
+- Giọng trong và tự nhiên hơn, tự rút quãng nghỉ; người nói nằm trong dải sát đáy.
+- Bản cũ của một video cất vào `drafts`.
 
 ## Trong kho có gì
 - `skills/tiktok-edit`: Skill dựng video, kèm toàn bộ script, mẫu hiệu ứng, font, logo, mô hình tách nền.
