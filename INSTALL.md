@@ -7,7 +7,7 @@ Bộ này gồm: Skill `tiktok-edit` (dựng video), `tiktok-thumbnail` (ảnh b
 ## 1. Lấy kho về
 Chọn chỗ tạm, ví dụ thư mục Downloads:
 ```bash
-git clone <link kho> justinai-tiktok-kit
+git clone <link kho> justinai-tiktok-edit-kit
 ```
 Kho riêng tư mà báo không có quyền: nhờ người dùng đăng nhập GitHub (`gh auth login`) bằng tài khoản đã được mời vào kho, rồi thử lại. Không có `git` thì tải file ZIP từ GitHub (nút Code, Download ZIP) và giải nén.
 
@@ -21,7 +21,7 @@ Cài xong mà lệnh `uv` chưa nhận, dùng đường dẫn đầy đủ: Mac 
 ## 3. Chạy trình cài
 Hỏi người dùng muốn đặt thư mục làm việc ở đâu. Mặc định là `~/Claude Code/Video Editor` (Windows: `C:\Users\<tên>\Claude Code\Video Editor`). Đường dẫn không nên có dấu tiếng Việt.
 ```bash
-cd justinai-tiktok-kit
+cd justinai-tiktok-edit-kit
 uv run --python 3.12 install.py "<thư mục làm việc>"
 ```
 Lệnh chạy lâu (tới 30 phút): chạy nền hoặc đặt thời gian chờ dài, đừng ngắt giữa chừng. Chạy lại cũng không sao, phần đã có được giữ.
@@ -49,8 +49,9 @@ Khi đã XONG, nói ngắn gọn:
 - Kiểm tra lại bất cứ lúc nào: `uv run --python 3.12 install.py "<thư mục làm việc>" --check`.
 
 ## Cập nhật bản mới
+Ai tải kho về trước 24/12/2026 thì thư mục trên máy còn tên cũ `justinai-tiktok-kit`: vào thư mục đó chạy như dưới, GitHub tự chuyển sang tên mới.
 ```bash
-cd justinai-tiktok-kit && git pull
+cd justinai-tiktok-edit-kit && git pull
 uv run --python 3.12 install.py "<thư mục làm việc>"
 ```
 Video trong `input_raw/`, `output_final/` và mẫu đã học riêng không bị đụng tới. Quy tắc đã học riêng trên máy nằm trong Skill: bản cũ được cất ở `~/.claude/skills/_backup/`, nếu cần thì chép phần "Quy tắc đã học" từ đó sang.
