@@ -19,6 +19,7 @@ if let p = fx.auAudioUnit.parameterTree?.allParameters { for q in p { print("par
   if let w = p.first(where: { $0.displayName.lowercased().contains("mix") || $0.displayName.lowercased().contains("wet") }) { w.value = mix } }
 try eng.enableManualRenderingMode(.offline, format: fmt, maximumFrameCount: 4096)
 try eng.start(); player.scheduleFile(inF, at: nil); player.play()
+do {   // khối riêng: macOS < 15 không có close(), file tự đóng khi ra khỏi khối
 let out = try AVAudioFile(forWriting: URL(fileURLWithPath: a[2]), settings: fmt.settings)
 let buf = AVAudioPCMBuffer(pcmFormat: eng.manualRenderingFormat, frameCapacity: 4096)!
 var ok = 0, other = 0
@@ -33,4 +34,5 @@ while eng.manualRenderingSampleTime < total {
   }
 }
 print("khung", ok, "bỏ", other)
-out.close(); print("xong")
+}
+print("xong")
