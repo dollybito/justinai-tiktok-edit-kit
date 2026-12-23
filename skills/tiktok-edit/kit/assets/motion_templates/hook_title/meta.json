@@ -1,0 +1,1 @@
+{"name": "hook_title", "use": "Tiêu đề hook 3 giây đầu, đè lên mặt người nói. Không logo, không ô vuông. `panel`: `dark` nền đen (mặc định), `light` nền trắng", "captions": "hide", "vars": {"title": "Dòng 1|dòng 2 có *điểm nhấn*", "kicker": "(tuỳ chọn) dòng nhỏ phía trên", "panel": "dark"}}

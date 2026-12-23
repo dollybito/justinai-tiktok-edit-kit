@@ -1,0 +1,34 @@
+# Bộ edit video TikTok JustinAI
+
+Bộ công cụ cho Claude Code tự dựng video TikTok dọc 9:16 từ video quay mặt: cắt ghép, phụ đề động, thẻ chữ, biểu đồ, hình minh hoạ, hiệu ứng âm thanh (không nhạc nền), kèm thumbnail. Theo đúng thương hiệu JustinAI.
+
+Chạy được trên **Mac** và **Windows**.
+
+## Cài đặt
+Mở Claude Code (Code tab trong app Claude) và dán:
+
+> Cài bộ công cụ này cho tôi theo file INSTALL.md: <link kho GitHub này>
+
+Claude tự làm hết. Lần đầu tải khoảng 3 GB và mất 10 đến 30 phút.
+
+## Dùng
+1. Mở thư mục làm việc vừa cài (mặc định `Claude Code/Video Editor` trong thư mục người dùng) bằng Claude Code.
+2. Thả video quay mặt vào `input_raw/`. Hình, clip tự chuẩn bị thì vào `input_raw/source/`.
+3. Nói: **"edit video TikTok"**. Claude dựng, tự kiểm tra rồi gửi một bản kèm thumbnail.
+4. Góp ý theo giây ("giây 12 chữ to hơn"). Ưng rồi thì nói **"chốt video này"**.
+
+Video xong nằm trong `output_final/`, chia theo tháng.
+
+## Trong kho có gì
+- `skills/tiktok-edit`: Skill dựng video, kèm toàn bộ script, mẫu hiệu ứng, font, logo, mô hình tách nền.
+- `skills/tiktok-thumbnail`: Skill làm ảnh bìa (khung hình đẹp trong video, câu hook ở khoảng trống trên đầu).
+- `skills/hairline-create`, `skills/hairline-adopt`: vẽ hình nét mảnh isometric.
+- `install.py`: trình cài cho Mac và Windows. `INSTALL.md`: các bước Claude làm theo.
+- `project_template/CLAUDE.md`: luật làm việc của thư mục video.
+
+## Giấy phép phần bên ngoài
+- Font Plus Jakarta Sans: SIL Open Font License 1.1 (`LICENSES/OFL-PlusJakartaSans.txt`).
+- Hairline (Lucas Marques): MIT, file `LICENSE` trong từng Skill.
+- Mô hình MediaPipe (BlazeFace, Selfie Multiclass) của Google: Apache 2.0.
+- Kho âm thanh `sound-effects` (Barty-Bart/motion-graphics) tải lúc cài, âm thanh CC0, không đóng gói sẵn ở đây.
+- Logo và nhận diện JustinAI: chỉ dùng nội bộ cho kênh JustinAI.

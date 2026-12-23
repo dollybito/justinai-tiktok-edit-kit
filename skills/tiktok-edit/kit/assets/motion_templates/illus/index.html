@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,height=1920">
+<link rel="stylesheet" href="brand_vars.css"><link rel="stylesheet" href="kit.css">
+<style>
+svg{position:absolute;left:0;top:0;overflow:visible}
+#s *{vector-effect:non-scaling-stroke}
+#ttl{position:absolute;left:162px;width:756px;text-align:center;line-height:1.22;color:var(--c-bg);font-weight:700}
+#ttl .hl{color:var(--hl,var(--c-lime_deep))}
+.lb{font-family:var(--f-head);font-weight:600;fill:#2B3035;letter-spacing:.01em}
+.lbb{font-family:var(--f-head);font-weight:700;fill:#0B0B0B;letter-spacing:-.01em}
+.cap{font-family:var(--f-head);font-weight:600;fill:#6B7177;letter-spacing:.08em}
+#bgp{position:absolute;left:0;top:0;width:1080px;height:1920px;background:var(--c-bg)}
+.dk #ttl{color:#FFFFFF} .dk .lb{fill:#D5D8DC} .dk .lbb{fill:#FFFFFF} .dk .cap{fill:#989898}
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1080" data-height="1920" data-start="0" data-duration="3">
+<div id="stage"><div id="bgp"></div><div id="ttl" class="h safe"></div><svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920"></svg></div></div>
+<script src="vars.js"></script><script src="gsap.min.js"></script><script src="kit.js"></script>
+<script>
+/* Minh hoạ isometric sạch, tối giản của JustinAI (học hướng từ assets/motion_refs/isometric/, không chép hình):
+   phép chiếu isometric 30 độ, nét xám mảnh 2px đều nhau (không đổi theo cỡ), mặt trên trắng, hai mặt bên xám rất nhạt,
+   chấm đen nhỏ ở góc, không bóng đổ, không gradient. Màu xanh chính chỉ điểm vài chỗ (một tấm nổi bật, dấu tích, kim đồng hồ).
+   Chữ luôn nằm phẳng (không nghiêng theo khối) để đọc được trên điện thoại, nối với hình bằng đường dẫn mảnh.
+   Bố cục kiểu auto layout: tiêu đề (heading) trên cùng, minh hoạ tự co giãn lấp phần còn lại của vùng trên đầu, cách nhau 48px, căn giữa trục 540. */
+const {V,D,$}=KIT;
+/* Màu ngữ nghĩa (Justin 22/12/2026): màu cảnh báo chỉ dùng cho CHỮ được nhấn của câu tiêu cực rõ ràng ("tone":"warn"), dùng rất ít;
+   hình minh hoạ, dấu ✕, khối, kim đồng hồ luôn giữ xanh chính và xám, không tô cam.
+   Design system trong Figma chưa có bảng màu ngữ nghĩa, nên cảnh báo tạm dùng thang cam hổ phách (warn) trong brand.json.
+   full: true là cảnh đồ hoạ toàn màn hình nền đen #070A0F, chỉ 1-2 cảnh mỗi video để nhấn mạnh. */
+const DARK=!!(V.full||V.dark), WARN=V.tone==="warn";
+const PAL={lime:DARK?{L:"#B2E505",LD:"#7E9405",P:"#C5FA1B",T:"#C5FA1B"}:{L:"#C5FA1B",LD:"#9ABF00",P:"#F1FBD2",T:"#9ABF00"},
+           warn:DARK?{L:"#F04438",LD:"#B42318",P:"#F97066",T:"#F04438"}:{L:"#F97066",LD:"#D92D20",P:"#FEE4E2",T:"#D92D20"}};
+const AC=WARN?PAL.warn:PAL.lime, WC=PAL.warn, GC=PAL.lime;
+const INK="#0B0B0B";
+const [K,LN,W,S1,S2,G,G2]=DARK?["#E9E9E9","#5A6068","#15181D","#101317","#0C0E11","#2A2F36","#3A4048"]:["#0B0B0B","#8C9298","#FFFFFF","#F1F2F4","#E4E7EA","#DADDE1","#C4C9CE"];
+const L=GC.L, LD=GC.LD, P=GC.P;
+if(DARK) document.body.classList.add("dk"); document.body.style.setProperty("--hl",AC.T);
+if(!V.full) $("#bgp").remove();
+const SW=2;
+const it=V.items||[], T=V.times||[], at=i=>T[i]??(.15+i*.4);
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const rich=s=>KIT.rich(String(s??"")).replace(/<em class="hl">/g,`<tspan fill="${AC.T}">`).replace(/<\/em>/g,"</tspan>");
+const C=Math.cos(Math.PI/6), Sn=.5;
+const iso=(x,y,z=0)=>[(x-y)*C,(x+y)*Sn-z];
+const pt=(x,y,z)=>iso(x,y,z).map(v=>v.toFixed(1)).join(",");
+const poly=(ps,fill,ln=LN)=>`<polygon points="${ps.map(p=>pt(...p)).join(" ")}" fill="${fill}" stroke="${ln}" stroke-width="${SW}" stroke-linejoin="round"/>`;
+// khối hộp: gốc (x,y,z), rộng w theo trục x, sâu d theo trục y, cao h. acc: tấm nổi bật màu xanh
+function box(x,y,z,w,d,h,o={}){
+  const a=o.acc, top=o.top??(a?P:W), s1=o.s1??(a?L:S1), s2=o.s2??(a?LD:S2), ln=o.ln??(a?LD:LN);
+  let g=poly([[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],s1,ln)+poly([[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]],s2,ln)
+    +poly([[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],top,ln);
+  if(o.dots!==false&&w>=90&&d>=90) g+=plane(x,y,z+h,[[12,12],[w-12,12],[w-12,d-12],[12,d-12]].map(([u,v])=>`<circle cx="${u}" cy="${v}" r="3" fill="${K}"/>`).join(""));
+  return g;
+}
+// mặt phẳng nằm ngang ở độ cao z: vẽ hình 2D (u theo trục x, v theo trục y) rồi ép vào góc nhìn isometric
+const plane=(x,y,z,inner,id="")=>{const [ox,oy]=iso(x,y,z); return `<g ${id?`id="${id}"`:""} transform="matrix(${C},${Sn},${-C},${Sn},${ox.toFixed(1)},${oy.toFixed(1)})">${inner}</g>`;};
+// mặt đứng phía trước (trục x và chiều cao): u theo x, v hướng xuống
+const front=(x,y,z,inner)=>{const [ox,oy]=iso(x,y,z); return `<g transform="matrix(${C},${Sn},0,1,${ox.toFixed(1)},${oy.toFixed(1)})">${inner}</g>`;};
+const bar=(u,v,w,c=G,h=10)=>`<rect x="${u}" y="${v}" width="${w}" height="${h}" fill="${c}"/>`;
+const tick=(u,v,s,c=K)=>`<path d="M${u} ${v} l${s*.32} ${s*.32} l${s*.62} -${s*.7}" fill="none" stroke="${c}" stroke-width="${SW*1.6}" stroke-linecap="square"/>`;
+// nhãn chữ phẳng, nối với điểm trên hình bằng đường dẫn mảnh và ô vuông nhỏ (như nhãn CUSTOMER, PAYMENT ở mẫu)
+// Nhãn chữ không co giãn theo hình: luôn đúng cỡ chữ trên màn hình (tối thiểu 30px), xếp thành cột cách đều nhau
+const labs=[];
+function callout(ax,ay,tx,ty,text,o={}){ labs.push({k:"co",ax,ay,tx,ty,text,fs:(o.fs??36)*(V.full?1.2:1),cls:o.cls??"lb"}); return ""; }
+function label(x,y,text,o={}){ labs.push({k:"tx",ax:x,ay:y,dy:(o.dy??0)*(V.full?1.2:1),text,raw:o.raw,fs:(o.fs??32)*(V.full?1.2:1),cls:o.cls??"lb",anchor:o.anchor??"middle"}); return ""; }
+
+let svg="", anim=[], extra=[];   // anim: [id, giây hiện]
+const piece=(id,inner,t)=>{ svg+=`<g id="${id}">${inner}</g>`; labs.forEach(l=>{ if(!l.id) l.id=id; }); anim.push([`#${id}, [data-p="${id}"]`,t]); };
+
+const A={
+  none(){},
+  fail(){   // kết quả không như ý: một văn bản AI trả về, vài dòng bị gạch, khối cảnh báo nổi lên ở góc
+    const w=400, d=290;
+    let pl=`<rect x="0" y="0" width="${w}" height="44" fill="${S1}" stroke="${LN}" stroke-width="1.5"/>`+[0,1,2].map(i=>`<circle cx="${24+i*20}" cy="22" r="5" fill="${G2}"/>`).join("");
+    [[220,0],[300,1],[190,0],[260,1],[150,0]].forEach(([bw,x],i)=>{ const y=82+i*36; pl+=bar(30,y,bw); if(x) pl+=`<path d="M22 ${y+5} L${42+bw} ${y+5}" stroke="${K}" stroke-width="2"/>`; });
+    piece("doc",box(0,0,0,w,d,16)+plane(0,0,16,pl),0);
+    const bx=w-130, by=d-120, h=56;
+    piece("wb",box(bx,by,16,110,110,h,{acc:true,dots:false})+plane(bx,by,16+h,`<path d="M55 16 L98 92 L12 92 Z" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="miter"/><rect x="52" y="42" width="6" height="26" fill="${INK}"/><rect x="52" y="74" width="6" height="7" fill="${INK}"/>`),.45);
+  },
+  stopwatch(){   // mặt đồng hồ nằm trên một tấm phẳng: phần thời gian đã trôi tô xanh, kim quay
+    const s=300, c=s/2, r=112, turn=V.turn??300, a0=-Math.PI/2, a1=a0+Math.min(Math.abs(turn),330)*Math.PI/180;
+    let tk=""; for(let i=0;i<12;i++){const a=i*Math.PI/6, r1=r-(i%3?14:24); tk+=`<line x1="${c+r1*Math.cos(a)}" y1="${c+r1*Math.sin(a)}" x2="${c+r*Math.cos(a)}" y2="${c+r*Math.sin(a)}" stroke="${i%3?LN:K}" stroke-width="${i%3?1.5:2.5}"/>`;}
+    const wedge=`<path d="M${c} ${c} L${c+r*Math.cos(a0)} ${c+r*Math.sin(a0)} A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${c+r*Math.cos(a1)} ${c+r*Math.sin(a1)} Z" fill="${L}" stroke="${LD}" stroke-width="1.5"/>`;
+    const g=box(0,0,0,s,s,26)+box(c-22,-34,8,44,34,18,{dots:false})
+      +plane(0,0,26,`<circle cx="${c}" cy="${c}" r="${r+16}" fill="${W}" stroke="${LN}" stroke-width="${SW}"/>${wedge}<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${LN}" stroke-width="1.5"/>${tk}`)
+      +plane(0,0,26,`<g id="hand"><line x1="${c}" y1="${c}" x2="${c}" y2="${c-r+20}" stroke="${K}" stroke-width="4"/></g><circle cx="${c}" cy="${c}" r="7" fill="${K}"/>`);
+    piece("sw",g,0);
+    extra.push(tl=>tl.fromTo("#hand",{rotation:0},{rotation:turn,transformOrigin:"50% 100%",duration:D,ease:"none"},0));
+  },
+  chats(){   // ba tấm tin nhắn mỏng xếp tầng, tấm giữa là lời dặn lặp lại (xanh)
+    const w=380, d=120;
+    [0,1,2].forEach(i=>{ const x=i*70, y=-i*10, z=i*86, acc=i===1;
+      let top=`<circle cx="34" cy="${d/2}" r="16" fill="${acc?L:G}" stroke="${acc?LD:LN}" stroke-width="1.5"/>`+bar(66,d/2-20,w*.62,acc?LD:G)+bar(66,d/2+8,w*.42,acc?LD:G2);
+      let g=box(x,y,z,w,d,12,{acc,dots:false})+plane(x,y,z+12,top);
+      if(it[i]){ const [ax,ay]=iso(x+w,y+d/2,z+12); g+=callout(ax,ay,iso(w+140,-20,0)[0]+40,ay,it[i]); }
+      piece(`c${i}`,g,at(i)); });
+  },
+  checklist(){   // danh sách các bước: hàng phẳng nhìn thẳng (không xoay chéo) cho dễ đọc, ô số xanh, chữ đậm trong hàng (Justin 22/12/2026)
+    const w=660, h=100, gap=22;
+    if(V.title) piece("hd",`<text class="cap" x="${w/2}" y="-34" font-size="28" text-anchor="middle">${esc(String(V.title).toUpperCase())}</text>`,0);
+    it.forEach((s,i)=>{ const y=i*(h+gap);
+      const mark=V.numbered?`<text class="lbb" style="fill:${INK}" x="58" y="${y+h/2+12}" font-size="34" text-anchor="middle">${i+1}</text>`:tick(42,y+h/2,32,INK);
+      const g=`<rect x="0" y="${y}" width="${w}" height="${h}" fill="${W}" stroke="${LN}" stroke-width="${SW}"/>`
+        +`<rect x="24" y="${y+16}" width="68" height="68" fill="${L}" stroke="${LD}" stroke-width="1.5"/>${mark}`
+        +`<text class="lbb" x="124" y="${y+h/2+16}" font-size="46">${rich(s)}</text>`;
+      piece(`r${i}`,g,at(i)); });
+  },
+  loop(){   // vòng lặp: hai mũi tên cong chạy quanh một khối nhỏ trên tấm nền
+    const s=360, c=s/2, r=V.lr??130;
+    const arc=(a0,a1,col)=>{const P=a=>`${(c+r*Math.cos(a)).toFixed(1)} ${(c+r*Math.sin(a)).toFixed(1)}`, e=[c+r*Math.cos(a1),c+r*Math.sin(a1)], tg=a1+Math.PI/2;
+      const h=22, hx=Math.cos(tg)*h, hy=Math.sin(tg)*h, nx=Math.cos(a1)*h*.6, ny=Math.sin(a1)*h*.6;
+      return `<path d="M${P(a0)} A${r} ${r} 0 0 1 ${P(a1)}" fill="none" stroke="${col}" stroke-width="5"/><path d="M${e[0]+nx} ${e[1]+ny} L${e[0]+hx} ${e[1]+hy} L${e[0]-nx} ${e[1]-ny} Z" fill="${col}"/>`;};
+    let g=box(0,0,0,s,s,20)+plane(0,0,20,`<g id="arcs">${arc(-2.9,-.5,LD)}${arc(.24,2.64,K)}</g>`,"")+box(c-45,c-45,20,90,90,70,{acc:true,dots:false});
+    if(V.label){ const [ax,ay]=iso(c+45,c,90); g+=callout(ax,ay,iso(s,c,20)[0]+40,ay,String(V.label).replace("|"," "),{fs:38}); }
+    piece("lp",g,0);
+    extra.push(tl=>tl.fromTo("#arcs",{rotation:0},{rotation:120,transformOrigin:"50% 50%",duration:D,ease:"none"},0));
+  },
+  book(){   // sổ tay Skill nằm nghiêng: bìa trắng có dải xanh và nhãn, mép giấy kẻ mảnh, các thẻ mục rút ra kèm nhãn phẳng
+    const w=320, d=230, h=54;
+    let g=box(0,0,0,w,d,8,{dots:false})+box(4,4,8,w-8,d-8,h-16,{dots:false});
+    let pl=""; for(let k=1;k<6;k++) pl+=`<line x1="4" y1="${k*(h-16)/6}" x2="${w-12}" y2="${k*(h-16)/6}" stroke="${G2}" stroke-width="1"/>`;
+    g+=front(4,d-4,h-8,pl)+box(0,0,h-8,w,d,8,{dots:false});
+    g+=plane(0,0,h,`<rect x="0" y="0" width="${w}" height="34" fill="${L}" stroke="${LD}" stroke-width="1.5"/><rect x="${w/2-80}" y="${d/2-18}" width="160" height="62" fill="${W}" stroke="${K}" stroke-width="1.5"/>`
+      +`<text class="lbb" x="${w/2}" y="${d/2+24}" font-size="34" text-anchor="middle">${esc(V.label??"Skill")}</text>`+bar(w/2-80,d/2+66,160,G)+`<circle cx="${w-22}" cy="17" r="5" fill="${K}"/>`);
+    piece("bk",g,0);
+    it.forEach((s,i)=>{ const y=40+i*62, tg=box(w,y,14+i*0,70,40,10,{acc:i===0,dots:false}); const [ax,ay]=iso(w+70,y+20,24);
+      piece(`t${i}`,tg+callout(ax,ay,iso(w+70,0,0)[0]+56,ay,s,{fs:36}),at(i)); });
+  },
+  icons(){   // bốn tấm nhỏ xếp hàng, mỗi tấm một đồ vật đơn giản, nhãn phẳng phía dưới căn giữa
+    const s=130, step=150, ic=[
+      ()=>`<rect x="25" y="35" width="80" height="58" fill="${W}" stroke="${K}" stroke-width="1.5"/><path d="M25 35 L65 70 L105 35" fill="none" stroke="${K}" stroke-width="1.5"/><circle cx="65" cy="70" r="7" fill="${L}" stroke="${LD}" stroke-width="1.5"/>`,
+      null,
+      ()=>`<circle cx="58" cy="58" r="28" fill="${P}" stroke="${K}" stroke-width="1.5"/><line x1="78" y1="78" x2="106" y2="106" stroke="${K}" stroke-width="5"/>`,
+      ()=>`<rect x="30" y="22" width="70" height="88" fill="${W}" stroke="${K}" stroke-width="1.5"/>`+bar(42,40,40,G,6)+bar(42,56,46,G,6)+bar(42,72,30,G,6)+`<path d="M70 104 L104 60 L114 68 L80 112 L68 116 Z" fill="${L}" stroke="${LD}" stroke-width="1.5"/>`];
+    it.slice(0,4).forEach((t,i)=>{ const x=i*step, y=-i*step;
+      let g=box(x,y,0,s,s,18,{dots:false});
+      if(i===1) g+=box(x+18,y+40,18,22,50,40,{dots:false})+box(x+54,y+40,18,22,50,70,{acc:true,dots:false})+box(x+90,y+40,18,22,50,52,{dots:false});
+      else g+=plane(x,y,18,ic[i]());
+      const [cx,cy]=iso(x+s,y+s,0); g+=label(cx,cy,t,{dy:40,fs:30});
+      piece(`i${i}`,g,at(i)); });
+  },
+  compare(){   // hai tấm cạnh nhau: trái là chat thường (trắng, dấu ✗), phải là Skill (tấm xanh nổi bật, dấu ✓); chữ phẳng thẳng cột dưới mỗi tấm
+    const s=230, gap=290, lt=V.left||{}, rt=V.right||{}, rv=V.reveal??.8;
+    const col=(x0,y0,acc,data,t0,id)=>{ const lines=(data.rows||[]);
+      let g=box(x0,y0,0,s,s,acc?40:18,acc?{top:GC.P,s1:GC.L,s2:GC.LD,ln:GC.LD}:{})+plane(x0,y0,acc?40:18,acc?`<rect x="40" y="70" width="${s-80}" height="90" fill="${W}" stroke="${LD}" stroke-width="1.5"/>`+tick(64,115,46,DARK?GC.P:INK)+bar(124,100,60,GC.LD)+bar(124,122,40,GC.LD)
+        :`<rect x="40" y="70" width="${s-80}" height="90" fill="${W}" stroke="${LN}" stroke-width="1.5"/><path d="M62 98 l34 34 M96 98 l-34 34" stroke="${G2}" stroke-width="5"/>`+bar(124,100,60)+bar(124,122,40));
+      const [bx]=iso(x0+s,y0+s,0), [lx]=iso(x0,y0+s,0), [rx]=iso(x0+s,y0,0), cx=(lx+rx)/2, by=iso(x0+s,y0+s,0)[1];
+      g+=label(cx,by,data.title||"",{cls:"lbb",fs:40,dy:56});
+      lines.forEach((r,i)=>{ g+=label(cx,by,`<tspan fill="${acc?GC.T:"#9AA0A6"}" font-weight="800">${acc?"✓":"✕"}</tspan> ${esc(r)}`,{fs:32,dy:112+i*44,raw:true}); });
+      piece(id,g,t0); };
+    col(0,0,false,{title:lt.title||"Chat thường",rows:lt.rows},0,"cL");
+    col(gap,-gap,true,{title:rt.title||"Skill",rows:rt.rows},rv,"cR");
+  },
+  comment(){   // ô bình luận phẳng, nét mảnh, chấm xanh, chữ lớn
+    const w=780, h=210, tt=V.title||"Comment “*Skill*”";
+    const g=`<rect x="0" y="0" width="${w}" height="${h}" fill="${W}" stroke="${LN}" stroke-width="${SW}"/><path d="M70 ${h} l0 46 l46 -46" fill="${W}" stroke="${LN}" stroke-width="${SW}" stroke-linejoin="round"/><rect x="72" y="${h-2}" width="42" height="4" fill="${W}"/>`
+      +`<circle cx="70" cy="62" r="20" fill="${L}" stroke="${LD}" stroke-width="1.5"/>`+bar(108,50,180,G)+bar(108,70,110,G2)
+      +`<text class="lbb" x="46" y="${h-44}" font-size="${Math.min(84,Math.floor((w-90)/(tt.replace(/\*/g,"").length*.55)))}">${rich(tt)}</text>`;
+    piece("cm",g,0);
+  }
+};
+A[V.art||"checklist"]();
+$("#s").innerHTML=`<g id="fit">${svg}</g><g id="labs"></g>`;
+// Auto layout: lưới 8px. Vùng trên đầu y 208 đến 824 (người nhỏ lại, đầu ước tính y 878, chừa 54px; Justin 22/12/2026 muốn đồ hoạ to hơn), trục giữa x 540.
+const Z=V.zone||(V.full?[440,1320]:[208,824]), GAP=V.full?64:40, MAXW=V.maxw??(V.full?860:840); let top0=Z[0];
+if(V.heading){ const ls=String(V.heading).split("|"), fs=(V.full?20:0)+(Math.max(...ls.map(s=>s.replace(/\*/g,"").trim().length))>13?100:112);
+  $("#ttl").innerHTML=KIT.lines(V.heading); $("#ttl").style.fontSize=fs+"px"; $("#ttl").style.top=Z[0]+"px"; top0=Z[0]+Math.ceil(ls.length*fs*1.22/8)*8+GAP; }
+else $("#ttl").remove();
+function place(sc,ox,oy){
+  const tx=540-(bb.x+bb.width/2)*sc+ox, ty=top0+(avH-bb.height*sc)/2-bb.y*sc+oy, M=(x,y)=>[tx+x*sc,ty+y*sc];
+  $("#fit").setAttribute("transform",`translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${sc.toFixed(4)})`);
+  const L=labs.map(l=>{ const [ax,ay]=M(l.ax,l.ay); if(l.k==="tx") return {...l,X:ax,Y:ay+l.dy,A:[ax,ay]}; const [X,Y]=M(l.tx,l.ty); return {...l,X,Y,A:[ax,ay]}; });
+  // cột nhãn: cách nhau ít nhất 1,4 lần cỡ chữ
+  const cols={}; L.filter(l=>l.k==="co").forEach(l=>(cols[Math.round(l.X/8)]??=[]).push(l));
+  Object.values(cols).forEach(c=>{ c.sort((a,b)=>a.Y-b.Y); for(let i=1;i<c.length;i++){ const m=c[i-1].Y+Math.max(c[i-1].fs,c[i].fs)*1.4; if(c[i].Y<m) c[i].Y=m; } });
+  $("#labs").innerHTML=L.map(l=>{ const txt=l.raw?l.text:rich(l.text);
+    if(l.k==="tx") return `<text data-p="${l.id}" class="${l.cls}" x="${l.X.toFixed(1)}" y="${(l.Y+l.fs*.72).toFixed(1)}" font-size="${l.fs}" text-anchor="${l.anchor}">${txt}</text>`;
+    return `<g data-p="${l.id}"><path d="M${l.A[0].toFixed(1)} ${l.A[1].toFixed(1)} L${l.X.toFixed(1)} ${l.Y.toFixed(1)}" fill="none" stroke="${LN}" stroke-width="1.5"/><rect x="${(l.A[0]-5).toFixed(1)}" y="${(l.A[1]-5).toFixed(1)}" width="10" height="10" fill="${W}" stroke="${K}" stroke-width="1.5"/>`
+      +`<text class="${l.cls}" x="${(l.X+14).toFixed(1)}" y="${(l.Y+l.fs*.34).toFixed(1)}" font-size="${l.fs}">${txt}</text></g>`; }).join("");
+  const r=$("#fit").getBoundingClientRect(), q=$("#labs").getBBox(); let x0=r.left,y0=r.top,x1=r.right,y1=r.bottom;
+  if(q.width){ x0=Math.min(x0,q.x); y0=Math.min(y0,q.y); x1=Math.max(x1,q.x+q.width); y1=Math.max(y1,q.y+q.height); }
+  return {x0,y0,x1,y1};
+}
+let bb, avH;
+if(svg){ bb=$("#fit").getBBox(); avH=Z[1]-top0; let sc=Math.min(V.max_scale??(V.full?1.25:2.4), avH/bb.height, MAXW/bb.width), U;
+  for(let k=0;k<8;k++){ U=place(sc,0,0); const f=Math.min(1,MAXW/(U.x1-U.x0),avH/(U.y1-U.y0)); if(f>.995) break; sc*=f*.98; }
+  let ox=540-(U.x0+U.x1)/2, oy=top0+avH/2-(U.y0+U.y1)/2; U=place(sc,ox,oy);
+  if(V.full){   // cảnh toàn màn hình: cả khối tiêu đề và hình nằm giữa vùng, không dồn lên trên
+    const off=Math.round(((Z[1]-top0)-(U.y1-U.y0))/2/8)*8;
+    if(V.heading) $("#ttl").style.top=(Z[0]+off)+"px";
+    place(sc,ox,oy+(top0+off-U.y0)); } }
+KIT.run(tl=>{
+  if(V.full) tl.from("#bgp",{clipPath:"inset(100% 0 0 0)",duration:.9,ease:KIT.smooth},0);
+  if(V.heading) KIT.rise(tl,"#ttl .line>span",.06,{y:40,stagger:.12});
+  extra.forEach(f=>f(tl));
+  anim.forEach(([q,t])=>{ tl.from(q,{y:22,duration:.9,ease:KIT.smooth},t); tl.from(q,{opacity:0,duration:.4,ease:"sine.inOut"},t); KIT.cue(t,"appear","minh hoạ "+(V.art||"")+" "+q); });
+});
+</script></body></html>

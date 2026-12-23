@@ -1,0 +1,1 @@
+{"name":"bar_chart","use":"Biểu đồ cột ngang, so 2 đến 5 mục","captions":"hide","vars":{"title":"Thời gian|làm *báo cáo*","items":[{"label":"Tự làm","value":120,"display":"120 phút"},{"label":"Có AI","value":25,"display":"25 phút","hi":true}],"note":"(tuỳ chọn)","full":true}}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,height=1920">
+<link rel="stylesheet" href="brand_vars.css"><link rel="stylesheet" href="kit.css">
+<style>
+.n{font-size:230px;font-weight:600;line-height:.95;color:var(--c-lime);font-variant-numeric:tabular-nums;white-space:nowrap}
+.n.long{font-size:150px}
+.l{font-size:56px;margin-top:26px}.note{margin-top:18px}
+.is-full .n{font-size:380px}.is-full .n.long{font-size:220px}.is-full .l{font-size:104px;margin-top:40px}.is-full .note{font-size:44px;margin-top:32px}
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1080" data-height="1920" data-start="0" data-duration="3">
+<div id="stage" class="zone">
+<div class="card" id="card"><div class="h n safe" id="n"></div><div class="h l safe" id="l"></div><div class="note safe" id="note"></div></div>
+</div></div>
+<script src="vars.js"></script><script src="gsap.min.js"></script><script src="kit.js"></script>
+<script>
+const {V,D,$,$$}=KIT;
+
+const end=Number(V.value)||0, dec=(String(V.value).split(".")[1]||"").length;
+const fmt=x=>(V.prefix||"")+x.toLocaleString("vi-VN",{minimumFractionDigits:dec,maximumFractionDigits:dec})+(V.suffix||"");
+if(fmt(end).length>6) $("#n").classList.add("long");
+$("#n").textContent=fmt(end); $("#l").innerHTML=KIT.lines(V.label);
+V.note?$("#note").innerHTML=KIT.rich(V.note):$("#note").remove();
+const o={v:0};
+KIT.run(tl=>{
+  KIT.rise(tl,"#card",0,{y:70});
+  tl.to(o,{v:end,duration:.95,ease:KIT.smooth,onUpdate(){$("#n").textContent=fmt(+o.v.toFixed(dec))}},.1);
+  KIT.rise(tl,"#l .line>span",.3,{y:34,stagger:0.1});
+  if(V.note) tl.from("#note",{opacity:0,duration:.25},.55);
+  KIT.cue(0,"appear","thẻ số liệu"); KIT.cue(.75,"success","số chạy xong");
+});
+</script></body></html>

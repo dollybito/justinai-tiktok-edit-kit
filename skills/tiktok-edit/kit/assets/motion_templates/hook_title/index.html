@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,height=1920">
+<link rel="stylesheet" href="brand_vars.css"><link rel="stylesheet" href="kit.css">
+<style>
+.card{padding:56px 48px 60px}
+.h{font-size:104px}
+.h.long{font-size:84px}
+/* thanh logo chạy hết bề ngang thẻ, kết bằng 3 ô vuông */
+#head{position:absolute;left:0;top:-80px;width:100%;height:80px}
+#run{position:absolute;inset:0}
+#bar i:not(:last-child){margin-right:-1px;padding-right:1px;box-sizing:content-box}
+#strip{position:absolute;left:0;top:0;right:239px;height:80px;background:var(--c-white)}
+#logo{position:absolute;left:48px;top:20px;height:40px}
+#bar{right:0;top:0}
+.light .card{background:var(--c-white);color:var(--c-bg)}
+.light #strip{background:var(--c-bg)}
+.light .kicker{color:var(--c-bg)}
+.light .hl{color:var(--c-lime_deep)} /* primary-600: chữ màu trên nền trắng, không lót nền */
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1080" data-height="1920" data-start="0" data-duration="3">
+<div id="stage" class="zone">
+<div class="card" id="card"><div class="kicker safe" id="kick"></div><div class="h safe" id="t"></div></div>
+</div></div>
+<script src="vars.js"></script><script src="gsap.min.js"></script><script src="kit.js"></script>
+<script>
+const {V,D,$,$$}=KIT, light=V.panel==="light";
+if(light) $("#root").classList.add("light");
+
+$("#t").innerHTML=KIT.lines(V.title);
+if(Math.max(...String(V.title).split("|").map(s=>s.replace(/\*/g,"").trim().length))>14) $("#t").classList.add("long");
+V.kicker?$("#kick").innerHTML=KIT.rich(V.kicker):$("#kick").remove();
+KIT.run(tl=>{
+  KIT.rise(tl,"#card",0,{y:70,fade:.35});
+  if(V.kicker) tl.from("#kick",{opacity:0,duration:.2},.16);
+  KIT.rise(tl,"#t .line>span",.08,{y:34,stagger:.08});
+  KIT.cue(0,"reveal","thẻ tiêu đề hook");
+});
+</script></body></html>

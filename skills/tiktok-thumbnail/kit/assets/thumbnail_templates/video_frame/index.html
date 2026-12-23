@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><link rel="stylesheet" href="brand_vars.css"><link rel="stylesheet" href="kit.css">
+<style>
+#root{background:#000}
+#photo{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block}
+/* câu hook: chữ trắng đậm, viền tối như phụ đề trong video, từ khoá xanh; nằm ở ngực, trên số lượt xem */
+#t{position:absolute;left:100px;width:880px;text-align:center;font-weight:800;line-height:1.08;letter-spacing:-.035em;color:#fff;
+   -webkit-text-stroke:0;text-shadow:0 0 2px #070A0F,0 0 14px rgba(7,10,15,.55),0 6px 26px rgba(7,10,15,.45);paint-order:stroke fill}
+#t>div{display:table;margin:0 auto;white-space:nowrap}
+#t .hl{color:var(--c-lime);font-style:normal}
+/* place gap (mặc định): chữ đen như tiêu đề trong video, nằm ở khoảng trống giữa thẻ series và đầu, không che mặt */
+#t.gap{color:var(--c-bg);text-shadow:none;line-height:1.1} #t.gap .hl{color:var(--c-lime_deep)}
+</style></head><body><div id="root"><img id="photo"><div id="t" class="safe"></div></div>
+<script src="vars.js"></script><script src="kit.js"></script><script>
+const {V,$}=KIT;
+$('#photo').src=V.photo;
+$('#t').innerHTML=String(V.title).split('|').map(l=>`<div>${KIT.rich(l.trim())}</div>`).join('');
+// place "gap" (mặc định): chữ trong vùng zone [trên, dưới] giữa thẻ series và đỉnh đầu, căn giữa vùng; tự đo trong thumbnail.py.
+// place "chest": chữ trắng viền tối ở ngực, đáy y 1480, cao tối đa 290.
+const gap=(V.place??"gap")==="gap", Z=V.zone??[712,912]; if(gap) $('#t').classList.add('gap');
+window.fit=()=>{let z=V.max_fs??190;const t=$('#t'),H=gap?Z[1]-Z[0]:290;
+  do{t.style.fontSize=(z-=2)+'px';t.style.top=(gap?Z[0]+(H-t.offsetHeight)/2:1480-t.offsetHeight)+'px'}
+  while(z>60&&(Math.max(...[...t.children].map(e=>e.offsetWidth))>880||t.offsetHeight>H));return z};
+</script></body></html>

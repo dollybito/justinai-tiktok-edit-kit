@@ -1,0 +1,1 @@
+{"name": "video_frame", "use": "Mặc định từ 22/12/2026: cắt một khung hình trong video (không phụ đề, đã có thẻ tiêu đề series và nền phòng), chèn câu hook lớn ở phần ngực. title: câu hook, `*từ khoá*` tô xanh, `|` xuống dòng.", "image_h": 1920, "face": [0.5, 0.5, 0.01], "vars": {"title": "Câu hook, vd Giải mã *Skill*|là gì?"}}

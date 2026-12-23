@@ -1,0 +1,1 @@
+{"name":"compare_card","use":"So sánh 2 cột, cột phải là lựa chọn nên dùng","captions":"hide","vars":{"title":"Chat thường|và *Skill*","left":{"title":"Chat","rows":["Nhắc lại mỗi lần"]},"right":{"title":"Skill","rows":["Dặn một lần"]},"reveal":0.8,"full":true}}

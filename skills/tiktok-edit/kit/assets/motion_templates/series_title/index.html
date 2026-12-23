@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,height=1920">
+<link rel="stylesheet" href="brand_vars.css"><link rel="stylesheet" href="kit.css">
+<style>
+/* Tiêu đề series: thẻ trắng khối nổi (viền đen, khối lime đùn phía sau), tên series viết hoa chữ đầu */
+#wrap{position:absolute;left:0;width:1080px;display:flex;flex-direction:column;align-items:center}
+#kick{display:flex;align-items:center;gap:14px;background:#0B0B0B;color:var(--c-lime);font-family:var(--f-head);font-weight:700;font-size:34px;letter-spacing:.14em;padding:12px 26px 14px;margin-bottom:-6px;position:relative;z-index:2}
+#kick i{display:block;width:16px;height:16px;background:var(--c-lime)}
+#card{position:relative;width:max-content;background:#fff;border:6px solid #0B0B0B;padding:40px 48px 46px;text-align:center;
+  box-shadow:16px 16px 0 0 var(--c-lime),16px 16px 0 6px #0B0B0B}
+.l1{font-family:var(--f-head);font-weight:800;font-size:90px;line-height:1.05;letter-spacing:-.04em;color:#0B0B0B;white-space:nowrap}
+.l1 em{font-style:normal;background:var(--c-lime);padding:0 14px;margin-left:4px;box-shadow:inset 0 -6px 0 #9AB33F}
+.l2{font-family:var(--f-head);font-weight:700;font-size:64px;line-height:1.1;letter-spacing:-.035em;color:#0B0B0B;margin-top:18px;white-space:nowrap}
+.l2 span{color:#6B7F00}
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1080" data-height="1920" data-start="0" data-duration="3">
+<div id="wrap"><div id="kick"><i></i><span id="ks"></span><i></i></div><div id="card"><div class="l1" id="l1"></div><div class="l2" id="l2"></div></div></div></div>
+<script src="vars.js"></script><script src="gsap.min.js"></script><script src="kit.js"></script>
+<script>
+const {V,D,$}=KIT;
+$("#wrap").style.top=(V.y??250)+"px";
+$("#ks").textContent=(V.kicker??"SERIES").toUpperCase();
+$("#l1").innerHTML=KIT.rich(V.line1??"Claude *Vỡ Lòng*").replace(/class="hl"/g,"");
+$("#l2").innerHTML=KIT.rich(V.line2??"Cho Dân Văn Phòng").replace(/<em[^>]*>/g,"<span>").replace(/<\/em>/g,"</span>");
+KIT.run(tl=>{
+  tl.from("#card",{y:60,scale:.94,duration:.9,ease:KIT.smooth},0); tl.from("#card",{opacity:0,duration:.35,ease:"sine.inOut"},0);
+  tl.from("#kick",{y:-30,opacity:0,duration:.85,ease:KIT.smooth},.2);
+  tl.from("#l1 em",{backgroundSize:"0% 100%",clipPath:"inset(0 100% 0 0)",duration:.9,ease:KIT.smooth},.35);
+  tl.from("#l2",{y:24,opacity:0,duration:.85,ease:KIT.smooth},.3);
+  KIT.cue(0,"reveal","tiêu đề series");
+});
+</script></body></html>

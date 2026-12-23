@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,height=1920">
+<link rel="stylesheet" href="brand_vars.css"><link rel="stylesheet" href="kit.css">
+<style>
+#root{background:var(--c-grey_dark)}
+.half{position:absolute;left:0;width:1080px;height:960px;overflow:hidden}
+#a{top:0;background:var(--c-grey_dark)} #b{top:960px;background:var(--c-lime);color:var(--c-bg)}
+.lab{position:absolute;left:72px;font-size:40px;font-weight:600;padding:12px 22px;letter-spacing:-.01em}
+#a .lab{top:250px;background:var(--c-white);color:var(--c-bg)} #b .lab{top:90px;background:var(--c-bg);color:var(--c-lime)}
+.h{position:absolute;left:72px;width:846px;font-size:118px;line-height:1.03}
+#a .h{top:350px;color:var(--c-white)} #a .hl{color:#989898}
+#b .h{top:190px} #b .hl{color:var(--c-bg)}
+.big{position:absolute;right:150px;font-family:var(--f-head);font-weight:700;font-size:520px;line-height:1;letter-spacing:-.06em}
+#a .big{top:330px;color:#2A2A2A} #b .big{top:-10px;color:var(--c-lime_light)}
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1080" data-height="1920" data-start="0" data-duration="3">
+<div class="half" id="a"><div class="big" id="ba">∞</div><div class="lab safe" id="la"></div><div class="h safe" id="ta"></div></div>
+<div class="half" id="b"><div class="big" id="bb">1</div><div class="lab safe" id="lb"></div><div class="h safe" id="tb"></div></div></div>
+<script src="vars.js"></script><script src="gsap.min.js"></script><script src="kit.js"></script>
+<script>
+const {V,D,$,$$}=KIT, A=V.top||{}, B=V.bottom||{}, r=(V.times&&V.times[0])??V.reveal??1.2;
+$("#la").textContent=A.label||""; $("#ta").innerHTML=KIT.lines(A.title||"");
+$("#lb").textContent=B.label||""; $("#tb").innerHTML=KIT.lines(B.title||"");
+$("#ba").textContent=A.mark??"∞"; $("#bb").textContent=B.mark??"1";
+KIT.run(tl=>{
+  tl.from("#a",{opacity:0,duration:.25,ease:"sine.inOut"},0);
+  KIT.rise(tl,"#la",.08,{y:30}); KIT.rise(tl,"#ta .line>span",.14,{y:40,stagger:.1});
+  tl.from("#ba",{opacity:0,duration:.6,ease:"sine.inOut"},.2);
+  tl.from("#b",{y:960,duration:.9,ease:KIT.smooth},r);
+  KIT.rise(tl,"#lb",r+.35,{y:30}); KIT.rise(tl,"#tb .line>span",r+.42,{y:40,stagger:.1});
+  KIT.cue(0,"scene_cut","so sánh: "+(A.label||"")); KIT.cue(r,"reveal","so sánh: "+(B.label||""));
+});
+</script></body></html>

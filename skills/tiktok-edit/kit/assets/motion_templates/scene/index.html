@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,height=1920">
+<link rel="stylesheet" href="brand_vars.css"><link rel="stylesheet" href="kit.css">
+<style>
+:root{--plate:#FFFFFF;--edge:#9A9CA4;--mid:#C4C6CC;--lo:#E2E4E8;--ink:#232327;--lime:#C5FA1B;--limeE:#8FB000;--limeP:#EEF9C8;--txt:#2B3035;--cap:#8A9096;--hl:#9ABF00}
+body.dk{--plate:#0E1116;--edge:#7A7F89;--mid:#4D525B;--lo:#30343B;--ink:#D0D6E0;--limeE:#B2E505;--limeP:#2A3510;--txt:#D5D8DC;--cap:#8A9096;--hl:#C5FA1B}
+body.warn{--hl:#D92D20} body.dk.warn{--hl:#F04438}   /* chữ cảnh báo màu đỏ (danger 600 trên nền sáng, 500 trên nền tối), Justin 22/12/2026 */
+svg{position:absolute;left:0;top:0;overflow:visible}
+#s *{vector-effect:non-scaling-stroke}
+.pl{fill:var(--plate);stroke:var(--edge);stroke-width:2.2;stroke-linejoin:round}
+.ac{fill:var(--lime);stroke:var(--limeE);stroke-width:2.2;stroke-linejoin:round}
+.cr{fill:none;stroke:var(--lo);stroke-width:1.8;stroke-linecap:round}
+.acr{fill:none;stroke:var(--limeE);stroke-width:1.6;stroke-linecap:round}
+.ln{fill:none;stroke:var(--mid);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hi{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.km{fill:none;stroke:#0B0B0B;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.ds{fill:none;stroke:var(--edge);stroke-width:2;stroke-dasharray:1 7;stroke-linecap:round}
+.gh{fill:none;stroke:var(--mid);stroke-width:1.6;stroke-dasharray:6 6}
+.dt{fill:var(--mid)} .di{fill:var(--ink)} .fl{fill:var(--lo)} .fm{fill:var(--mid)} .fa{fill:var(--lime)} .fp{fill:var(--plate)} .fk{fill:#0B0B0B} .fe{fill:var(--limeE)}
+#ttl{position:absolute;left:162px;width:756px;white-space:nowrap;text-align:center;line-height:1.22;color:var(--c-bg);font-weight:700;letter-spacing:-.02em}
+body.dk #ttl{color:#FFFFFF}
+#ttl .hl{color:var(--hl)}
+#eb{position:absolute;left:162px;width:756px;text-align:center;font-family:var(--f-head);font-weight:600;font-size:28px;line-height:28px;letter-spacing:.18em;text-transform:uppercase;color:var(--cap)}
+#eb i{display:inline-block;width:14px;height:14px;background:var(--lime);margin-right:18px;vertical-align:1px}
+.lb{font-family:var(--f-head);font-weight:600;fill:var(--txt);letter-spacing:.005em}
+.lbb{font-family:var(--f-head);font-weight:700;fill:var(--ink);letter-spacing:-.01em}
+#bgp{position:absolute;left:0;top:0;width:1080px;height:1920px;background:#070A0F}
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1080" data-height="1920" data-start="0" data-duration="3">
+<div id="stage"><div id="bgp"></div><div id="eb"></div><div id="ttl" class="h safe"></div><svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920"></svg></div></div>
+<script src="vars.js"></script><script src="gsap.min.js"></script><script src="kit.js"></script><script src="hairline.js"></script>
+<script>
+/* Cảnh đồ hoạ toàn màn hình (70% video, không có người). Phong cách nét mảnh của Hairline (@lucasmarkes/hairline, MIT, xem LICENSE_hairline.txt):
+   khối bo tròn chỉ vẽ đường viền ngoài và một nếp gấp mờ phía trên, không vẽ cạnh dọc, nét ngoài đậm hơn nét trong, tấm phẳng tô màu nền,
+   đường dẫn nét đứt vẽ phía sau, sàn chấm bi. Chuyển thể cho video JustinAI (Justin 22/12/2026):
+   - Mỗi cảnh chỉ một điểm sáng, là màu xanh chính (tô kín một khối), mọi thứ khác xám. Không bóng đổ, không gradient.
+   - Có chữ: dòng nhỏ (eyebrow) + tiêu đề lớn ở trên, nhãn phẳng đúng cỡ thật nối với hình bằng đường dẫn mảnh. Không chữ vẽ trên khối.
+   - Chuyển động theo dòng thời gian của video (không theo con trỏ), êm kiểu Apple như mọi template khác.
+   - dark: true là cảnh nhấn nền đen (chỉ 1-2 cảnh mỗi video). tone: "warn" tô chữ nhấn màu đỏ cảnh báo (chỉ câu tiêu cực rõ ràng). */
+const {V,D,$}=KIT, H=HL;
+const DARK=!!V.dark; if(DARK) document.body.classList.add("dk"); else $("#bgp").remove();
+if(V.tone==="warn") document.body.classList.add("warn");
+const C=H.Cam(45,.5,1), P=H.proj(C), FR=H.facing(C);
+const f1=n=>(+n).toFixed(1), esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const rich=s=>KIT.rich(String(s??"")).replace(/<em class="hl">/g,`<tspan style="fill:var(--hl)">`).replace(/<\/em>/g,"</tspan>");
+const IT=V.items||[], at=(i,d)=>(V.times||[])[i]??d;
+/* ---- hình khối ---- */
+const shift=(ring,dx,dy)=>ring.map(q=>({...q,u:q.u+dx,v:q.v+dy}));
+const rot=(ring,cx,cy,a)=>{const c=Math.cos(a),s=Math.sin(a);return ring.map(q=>{const u=q.u-cx,v=q.v-cy;return {u:cx+u*c-v*s,v:cy+u*s+v*c,nu:q.nu*c-q.nv*s,nv:q.nu*s+q.nv*c};});};
+function solid(ring,inner,z0,z1,acc){ const p=H.prism(P,FR,ring,inner,z0,z1); return `<path class="${acc?"ac":"pl"}" d="${p.sil}"/>`+(p.crease?`<path class="${acc?"acr":"cr"}" d="${p.crease}"/>`:""); }
+// khối bo góc: chân (x0,y0)-(x1,y1), đứng từ z0 tới z1
+function slab(x0,y0,x1,y1,z0,z1,o={}){ const sh=Math.min(x1-x0,y1-y0), b=o.b??Math.min(2.4,sh/4); let [ring,inner]=H.rings(x0,y0,x1,y1,o.r??Math.min(12,sh/2),b);
+  if(o.rot){ const cx=(x0+x1)/2, cy=(y0+y1)/2; ring=rot(ring,cx,cy,o.rot); inner=rot(inner,cx,cy,o.rot); } return solid(ring,inner,z0,z1,o.acc); }
+function cyl(cx,cy,R,z0,z1,o={}){ const b=o.b??2.4; return solid(shift(H.circ(R,72),cx,cy),shift(H.circ(R-b,72),cx,cy),z0,z1,o.acc); }
+const M=(o,a,b)=>`matrix(${[a[0]-o[0],a[1]-o[1],b[0]-o[0],b[1]-o[1],o[0],o[1]].map(v=>v.toFixed(4)).join(",")})`;
+// vẽ 2D trên mặt trên của khối (u theo x, v theo y), mặt đứng trước (u theo x, v đi xuống)
+const onTop=(x,y,z,inner,a=0)=>{ if(!a) return `<g transform="${M(P(x,y,z),P(x+1,y,z),P(x,y+1,z))}">${inner}</g>`;
+  const c=Math.cos(a),s=Math.sin(a); return `<g transform="${M(P(x,y,z),P(x+c,y+s,z),P(x-s,y+c,z))}">${inner}</g>`; };
+const face=(x,y,z,inner)=>`<g transform="${M(P(x,y,z),P(x+1,y,z),P(x,y,z-1))}">${inner}</g>`;
+const R=(x,y,w,h,c,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" class="${c}"/>`;
+const Ci=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" class="${c}"/>`;
+const pa=(d,c)=>`<path d="${d}" class="${c}"/>`;
+const dash=(a,b)=>pa(H.seg(P(...a),P(...b)),"ds");
+const ring0=(cx,cy,r,z,c)=>pa(H.poly(H.ringAt(P,shift(H.circ(r,120),cx,cy),z)),c);
+function grid(x0,y0,x1,y1,st,r=1.3){ let s=""; for(let x=x0;x<=x1+.1;x+=st) for(let y=y0;y<=y1+.1;y+=st){ const p=P(x,y,0); s+=`<circle class="dt" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}"/>`; } return s; }
+/* ---- nhãn chữ: luôn phẳng, đúng cỡ thật trên màn hình ---- */
+const labs=[];
+function callout(pt,dx,dy,text,o={}){ if(!text) return; labs.push({k:"co",A:pt,dx,dy,text,fs:o.fs??38,cls:o.cls??"lb"}); }
+function under(pt,dy,text,o={}){ labs.push({k:"tx",A:pt,dy,text,fs:o.fs??38,cls:o.cls??"lb",raw:o.raw,row:o.row}); }
+let svg="", anim=[], lives=[], extra=[];
+const piece=(id,inner,t,o={})=>{ svg+=`<g id="${id}">${inner}</g>`; labs.forEach(l=>{ if(!l.id) l.id=id; }); anim.push([`#${id}, [data-p="${id}"]`,t,o]); };
+// phần chuyển động liên tục (quay quanh, xếp lại, mọc lên): vẽ lại theo tiến độ p 0..1
+const live=(id,fn,t0,dur,o={})=>{ svg+=`<g id="${id}">${fn(o.fitAt??1)}</g>`; lives.push({id,fn,t0,dur,ease:o.ease}); };
+
+/* ---- các cảnh ---- */
+const S={
+  newchat(){   // mỗi đoạn chat mới là một cửa sổ, chồng lên nhau, ô nhập lời dặn (xanh) lặp lại ở mỗi tầng
+    const W=300, Dp=210, G=96;
+    [0,1,2].forEach(i=>{ const z=i*G; let g="";
+      if(i) [[0,0],[W,0],[0,Dp],[W,Dp]].forEach(([x,y])=>{ g+=dash([x,y,z-G+6],[x,y,z]); });
+      g+=slab(0,0,W,Dp,z,z+7,{r:14});
+      g+=onTop(0,0,z+7,pa(`M0 34 H${W}`,"cr")+Ci(20,17,4.5,"fm")+Ci(36,17,4.5,"fm")+Ci(52,17,4.5,"fm")
+        +R(W-150,52,124,14,"fl",7)+R(26,82,150,14,"fl",7)+R(W-120,112,94,14,"fl",7)
+        +R(22,Dp-58,W-44,36,"ac",10)+R(38,Dp-45,W-150,10,"fe",5)+Ci(W-42,Dp-40,9,"fk"));
+      callout(P(W,Dp*.55,z+3),110,0,`Chat ${i+1}`);
+      if(i===2) callout(P(40,Dp-30,z+7),-150,0,"Lời dặn",{cls:"lbb"});
+      piece(`w${i}`,g,at(i,.15+i*1.2),{y:-30}); });
+  },
+  brief(){   // ba tấm thẻ đứng: văn phong, định dạng, quy trình
+    const W=150, T=8, Hh=196, step=200; let fl=grid(-40,-60,step*2+W+40,80,40); piece("fl",fl,0);
+    const art=[
+      ()=>R(18,30,96,10,"fm",5)+R(14,58,122,26,"fa",4)+R(18,66,104,10,"fe",5)+R(18,100,110,10,"fl",5)+R(18,124,84,10,"fl",5)+R(18,148,100,10,"fl",5),
+      ()=>R(16,24,118,58,"fl",6)+R(16,94,54,78,"fa",6)+R(80,94,54,36,"fl",6)+R(80,140,54,32,"fl",6),
+      ()=>pa("M40 44 L110 96 L40 148","ds")+Ci(40,44,15,"fm")+Ci(110,96,15,"fm")+Ci(40,148,15,"fa")+Ci(40,148,6,"fk")];
+    IT.slice(0,3).forEach((t,i)=>{ const x=i*step;
+      const g=slab(x,0,x+W,T,0,Hh,{r:4,b:1.4})+face(x,T,Hh,art[i]());
+      under(P(x+W/2,T,0),46,t); piece(`c${i}`,g,at(i,.1+i*.45)); });
+  },
+  pingpong(){   // bạn và Claude nhắn qua nhắn lại: tin nhắn bay theo đường cong nét đứt
+    const A=[0,0], B=[380,-380], S0=190, h0=30, hop=170;
+    const mid=(p)=>{ const x=A[0]+S0/2+(B[0]-A[0])*p, y=A[1]+S0/2+(B[1]-A[1])*p; return [x,y,h0+30+hop*Math.sin(Math.PI*p)]; };
+    let arc=[]; for(let k=0;k<=40;k++) arc.push(P(...mid(k/40)));
+    piece("fl",grid(-60,-440,S0+380+60,S0+60,45),0);
+    piece("pa",slab(A[0],A[1],A[0]+S0,A[1]+S0,0,h0,{r:22})+onTop(A[0],A[1],h0,Ci(58,62,24,"fm")+R(98,50,64,12,"fl",6)+R(98,74,44,12,"fl",6)+R(28,118,134,40,"fl",10)),0);
+    piece("pb",slab(B[0],B[1],B[0]+S0,B[1]+S0,0,h0,{r:22})+onTop(B[0],B[1],h0,Ci(70,70,12,"fm")+Ci(120,70,12,"fm")+Ci(70,120,12,"fm")+Ci(120,120,12,"fa")),.1);
+    piece("arc",pa(H.open(arc),"ds"),.3);
+    under(P(A[0]+S0,A[1]+S0,0),46,IT[0]||"Bạn",{row:"r"}); under(P(B[0]+S0,B[1]+S0,0),46,IT[1]||"Claude",{row:"r"});
+    // trước khi vẽ nhãn: gắn nhãn vào hai thiết bị
+    labs[labs.length-2].id="pa"; labs[labs.length-1].id="pb";
+    const n=V.hops??3;
+    live("msg",p=>{ const k=Math.min(n-1,Math.floor(p*n)), q=Math.min(1,p*n-k), e=KIT.smooth(q), pp=k%2?1-e:e;
+      if(p<=0||p>=1) return ""; const [x,y,z]=mid(pp), w=86, d=58;
+      return slab(x-w/2,y-d/2,x+w/2,y+d/2,z,z+10,{r:14,acc:k%2===0})+pa(H.seg(P(x,y,z),P(x,y,h0)),"ds"); },.5,Math.max(1,D-.9),{ease:"none",fitAt:.5});
+  },
+  loop(){   // vòng lặp: các mảnh tin nhắn chạy vòng quanh trên các vòng tròn đồng tâm
+    const n=3, Rr=170;
+    piece("rg",ring0(0,0,96,0,"ln")+ring0(0,0,Rr,0,"ds")+ring0(0,0,226,0,"ln"),0);
+    const hub=cyl(0,0,52,0,30)+cyl(0,0,34,30,62)+onTop(0,0,62,Ci(0,0,10,"fm"));
+    const chip=(a,k)=>{ const x=Rr*Math.cos(a), y=Rr*Math.sin(a); return slab(x-36,y-36,x+36,y+36,12,26,{r:14,rot:a,acc:k===0})+pa(H.seg(P(x,y,10),P(x,y,0)),"ds"); };
+    live("orb",p=>{ const a0=-2.2+p*Math.PI*1.25; const cs=[...Array(n)].map((_,k)=>{ const a=a0+k*2*Math.PI/n; return {a,k,d:Math.cos(a)+Math.sin(a)}; });
+      return cs.filter(c=>c.d<0).map(c=>chip(c.a,c.k)).join("")+hub+cs.filter(c=>c.d>=0).map(c=>chip(c.a,c.k)).join(""); },0,D,{ease:"none"});
+  },
+  pack(){   // đóng gói: ba lớp (quy trình, tiêu chuẩn, văn phong) bay lơ lửng trên khối Skill xanh, đường dẫn nét đứt
+    const S0=250, I=22, G=82, zb=34;
+    let g=slab(0,0,S0,S0,0,zb,{acc:true,r:24})+onTop(0,0,zb,R(I,I,S0-2*I,S0-2*I,"acr",14));
+    callout(P(S0,S0*.5,zb*.5),120,0,V.base??"Skill",{cls:"lbb"}); piece("base",g,0);
+    let gd=""; [[I,I],[S0-I,I],[I,S0-I],[S0-I,S0-I]].forEach(([x,y])=>{ gd+=dash([x,y,zb],[x,y,zb+G*3]); }); piece("gd",gd,.2);
+    const ic=[
+      ()=>pa("M50 60 H150 V140 H200","ds")+Ci(50,60,16,"fm")+Ci(150,140,16,"fm")+R(184,124,32,32,"fm",8),
+      ()=>R(36,40,60,60,"fl",10)+pa("M50 70 l12 12 l22 -24","hi")+R(112,52,80,12,"fl",6)+R(112,78,58,12,"fl",6)+R(36,124,150,12,"fl",6)+R(36,150,110,12,"fl",6),
+      ()=>R(36,44,130,12,"fl",6)+R(32,70,150,26,"fm",6)+R(36,110,110,12,"fl",6)+R(36,136,140,12,"fl",6)+R(36,162,90,12,"fl",6)];
+    IT.slice(0,3).forEach((t,i)=>{ const z=zb+G*(i+1)-6;
+      const pg=slab(I,I,S0-I,S0-I,z,z+8,{r:18})+onTop(I,I,z+8,ic[i]());
+      callout(P(S0-I,(S0)*.5,z+4),120+I*.7,0,t); piece(`p${i}`,pg,at(i,.3+i*.5),{y:-34}); });
+  },
+  build(){   // tự xây: khung góc trên sàn, các tầng xếp chồng, tầng trên cùng xanh
+    const S0=320, m=60, L=58, Hs=26, G=40;
+    piece("fr",pa(H.poly(H.ringAt(P,H.rrect(18,18,S0-18,S0-18,34,6),0)),"gh")+grid(40,40,S0-40,S0-40,40,1.2),0);
+    [0,1,2].forEach(i=>{ const z=i*(Hs+G); let g="";
+      if(i) [[m,m],[S0-m,m],[m,S0-m],[S0-m,S0-m]].forEach(([x,y])=>{ g+=dash([x,y,z-G],[x,y,z]); });
+      g+=slab(m,m,S0-m,S0-m,z,z+Hs,{r:20,acc:i===2});
+      if(i===2) g+=onTop(m,m,z+Hs,Ci(60,60,7,"fk")+Ci(100,60,7,"fk")+Ci(60,100,7,"fk")+Ci(100,100,7,"fe"));
+      piece(`b${i}`,g,at(i,.15+i*.4),{y:-40}); });
+  },
+  modules(){   // bốn khối nhỏ trên sàn chấm bi, mỗi khối một việc; khối báo cáo là điểm sáng
+    const s=150, gp=170, pos=[[0,0],[s+gp,0],[0,s+gp],[s+gp,s+gp]], hs=[26,26,26,26];
+    piece("fl",grid(10,10,2*s+gp-10,2*s+gp-10,36),0);
+    const art=[
+      (x,y,z)=>onTop(x,y,z,R(28,38,94,70,"fp",8)+R(28,38,94,70,"hi",8)+pa("M32 44 L75 80 L118 44","hi")),
+      null,
+      (x,y,z)=>onTop(x,y,z,Ci(66,66,32,"fp")+pa("M98 66 A32 32 0 1 1 98 65.9","hi")+pa("M90 90 L118 118","hi")+Ci(66,66,14,"fl")),
+      (x,y,z)=>onTop(x,y,z,R(30,30,90,10,"fl",5)+R(30,52,70,10,"fl",5)+R(30,74,84,10,"fl",5)+pa("M44 118 L104 58 L118 72 L58 132 L40 136 Z","hi"))];
+    const anc=[[0,s*.5,-1],[s+gp+s,s*.5,1],[0,s+gp+s*.5,-1],[s+gp+s,s+gp+s*.5,1]];
+    IT.slice(0,4).forEach((t,i)=>{ const [x,y]=pos[i]; let g=slab(x,y,x+s,y+s,0,hs[i],{r:20});
+      if(i===1) [[34,55],[66,95],[98,70]].forEach(([u,h],k)=>{ g+=slab(x+u,y+52,x+u+24,y+52+40,hs[i],hs[i]+h,{r:6,acc:k===1}); });
+      else g+=art[i](x,y,hs[i]);
+      under(P(x+s,y+s,0),30,t,{cls:i===1?"lbb":"lb"}); piece(`m${i}`,g,at(i,.1+i*.45)); });
+  },
+  stack(){   // chuẩn hoá: các tấm thẻ lộn xộn tự xếp lại thẳng hàng, tấm trên cùng xanh
+    const W=230, Dp=150, n=5, dz=16, A=[-.55,.4,-.25,.62,-.38], O=[[-70,50],[60,-40],[-40,-60],[70,40],[0,0]];
+    live("st",p=>{ const e=KIT.smooth(p); let g="";
+      for(let i=0;i<n;i++){ const k=1-e, ox=O[i][0]*k, oy=O[i][1]*k, a=A[i]*k, z=i*dz*(.6+.4*e);
+        g+=slab(ox,oy,ox+W,oy+Dp,z,z+7,{r:14,rot:a,acc:i===n-1});
+        if(i===n-1) g+=onTop(ox+W/2,oy+Dp/2,z+7,R(-W/2+24,-Dp/2+24,90,12,"fe",6)+R(-W/2+24,-Dp/2+48,140,12,"fe",6)+R(-W/2+24,-Dp/2+72,110,12,"fe",6),a); }
+      return g; },.25,Math.min(1.4,D-.4),{fitAt:0});
+  },
+  time(){   // thời gian hướng dẫn: cột trước cao (xám), cột có Skill thấp (xanh); nét đứt chỉ chỗ giảm
+    const w=96, gx=190, h1=V.h1??280, h2=V.h2??90;
+    piece("fl",grid(-50,-50,gx+w+50,w+50,40),0);
+    live("c1",p=>slab(0,0,w,w,0,Math.max(4,h1*KIT.smooth(p)),{r:18}),.1,.95);
+    live("c2",p=>slab(gx,0,gx+w,w,0,Math.max(4,h2*KIT.smooth(p)),{r:18,acc:true}),.55,.95);
+    piece("dr",pa(H.open([P(w,w*.5,h1),P(gx+w*.5,w*.5,h1),P(gx+w*.5,w*.5,h2+6)]),"ds")+pa(H.open([P(gx+w*.5,w*.5,h2+40),P(gx+w*.5,w*.5,h2+6)]),"hi"),1.3);
+    under(P(w,w,0),48,IT[0]||"Trước",{row:"r"}); labs.at(-1).id="t1"; under(P(gx+w,w,0),48,IT[1]||"Có Skill",{cls:"lbb",row:"r"}); labs.at(-1).id="t2";
+    anim.push(['[data-p="t1"]',.2,{}],['[data-p="t2"]',.65,{}]);
+  },
+  focus(){   // tập trung: vòng tròn đồng tâm, việc vặt (xám) ở vòng ngoài, khối chuyên môn (xanh) ở giữa
+    piece("rg",ring0(0,0,90,0,"ln")+ring0(0,0,160,0,"ds")+ring0(0,0,230,0,"ln"),0);
+    let bk="", fr=""; [...Array(8)].forEach((_,k)=>{ const a=k*Math.PI/4+.3, x=230*Math.cos(a), y=230*Math.sin(a), s=slab(x-15,y-15,x+15,y+15,0,12,{r:7}); (Math.cos(a)+Math.sin(a)<0?(bk+=s):(fr+=s)); });
+    piece("bk",bk,.15); piece("ctr",cyl(0,0,62,0,16)+cyl(0,0,44,16,96,{acc:true})+onTop(0,0,96,Ci(0,0,12,"fk")),.35,{y:40}); piece("fr",fr,.15);
+  },
+  fail(){   // kết quả không như ý: cửa sổ văn bản phẳng nhìn thẳng, căn giữa, vài dòng bị gạch, hai bản thử trước nét đứt xếp sau, huy hiệu cảnh báo xanh đè giữa cạnh dưới (Justin 22/12/2026: bản chéo nhìn lệch)
+    const W=460, Hh=540, g=26;
+    piece("g2",R(2*g,-2*g,W-4*g,Hh,"gh",6),0);
+    piece("g1",R(g,-g,W-2*g,Hh,"gh",6),.1);
+    let tx=R(0,0,W,Hh,"pl",6)+R(0,0,W,56,"fl",6)+R(0,50,W,6,"fl")+Ci(30,28,6,"fm")+Ci(52,28,6,"fm")+Ci(74,28,6,"fm");
+    [[340,0],[380,1],[300,0],[360,1],[260,0],[320,1],[220,0]].forEach(([bw,x],i)=>{ const y=104+i*54; tx+=R(40,y,bw,14,"fl",7); if(x) tx+=pa(`M28 ${y+7} H${bw+52}`,"hi"); });
+    piece("doc",tx,.2);
+    const s=136, bx=W/2-s/2, by=Hh-s/2;
+    piece("wb",R(bx,by,s,s,"ac",14)+`<g transform="translate(${bx+18} ${by+14})">`+pa("M50 18 L86 80 L14 80 Z","km")+R(47,38,6,24,"fk",3)+R(47,68,6,6,"fk",3)+"</g>",.6,{y:-30});
+  },
+  compare(){   // chat thường (thẻ rời rạc, lệch) và Skill (xếp thẳng, tấm xanh trên cùng), chữ phẳng thẳng cột dưới mỗi bên
+    const W=200, Dp=140, lt=V.left||{}, rt=V.right||{}, rv=V.reveal??.9, gx=330, gy=-330;
+    let gl=""; [[-.5,-30,20],[.35,25,-15],[-.15,-5,-5]].forEach(([a,ox,oy],i)=>{ gl+=slab(ox,oy,ox+W,oy+Dp,i*12,i*12+6,{r:12,rot:a}); });
+    gl+=onTop(-5+W/2,-5+Dp/2,30,pa("M-14 -14 L14 14 M14 -14 L-14 14","hi"),-.15);
+    let gr=""; [0,1,2,3].forEach(i=>{ gr+=slab(gx,gy,gx+W,gy+Dp,i*14,i*14+7,{r:12,acc:i===3}); });
+    gr+=onTop(gx,gy,49,pa("M60 62 l18 18 l36 -40","km"));
+    const col=(gx0,gy0,data,acc,id,t)=>{ const A=P(gx0+W+30,gy0+Dp+30,0);
+      under(A,60,data.title||"",{cls:"lbb",fs:46});
+      (data.rows||[]).forEach((r,i)=>under(A,124+i*50,`<tspan style="fill:${acc?"var(--lime)":"#8A9096"}" font-weight="800">${acc?"✓":"✕"}</tspan> ${esc(r)}`,{raw:true,fs:38}));
+      piece(id,acc?gr:gl,t); };
+    col(0,0,{title:lt.title||"Chat thường",rows:lt.rows},false,"cL",0);
+    col(gx,gy,{title:rt.title||"Skill",rows:rt.rows},true,"cR",rv);
+  }
+};
+(S[V.art]||S.pack)();
+$("#s").innerHTML=`<g id="fit">${svg}</g><g id="labs"></g>`;
+
+/* ---- bố cục kiểu auto layout: eyebrow, tiêu đề, hình; cả khối nằm giữa vùng y 236..1236 (phụ đề ở dưới) ---- */
+const Z=V.zone||[220,1264], MAXW=V.maxw??900, CX=V.cx??540; let y=Z[0], head=0;
+if(V.eyebrow){ $("#eb").innerHTML=`<i></i>${esc(V.eyebrow)}`; y+=28+32; } else $("#eb").remove();
+if(V.heading){ const ls=String(V.heading).split("|"); let fs=Math.max(...ls.map(s=>s.replace(/\*/g,"").trim().length))>13?88:100;
+  $("#ttl").innerHTML=KIT.lines(V.heading); let f2=fs; $("#ttl").style.fontSize=f2+"px"; while($("#ttl").scrollWidth>756&&f2>64){ f2-=4; $("#ttl").style.fontSize=f2+"px"; } fs=f2; y+=Math.ceil(ls.length*fs*1.22/8)*8+72; } else $("#ttl").remove();
+head=y-Z[0];
+let bb=$("#fit").getBBox(), avH=Z[1]-y;
+function place(sc,ox,oy){
+  const tx=CX-(bb.x+bb.width/2)*sc+ox, ty=y+(avH-bb.height*sc)/2-bb.y*sc+oy, Q=([a,b])=>[tx+a*sc,ty+b*sc];
+  $("#fit").setAttribute("transform",`translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${sc.toFixed(4)})`);
+  const L=labs.map(l=>{ const A=Q(l.A); return l.k==="tx"?{...l,X:A[0],Y:A[1]+l.dy,AA:A}:{...l,X:A[0]+l.dx,Y:A[1]+l.dy,AA:A}; });
+  const rows={}; L.filter(l=>l.row).forEach(l=>(rows[l.row]??=[]).push(l)); Object.values(rows).forEach(r=>{ const m=Math.max(...r.map(l=>l.Y)); r.forEach(l=>l.Y=m); });
+  const cols={}; L.filter(l=>l.k==="co").forEach(l=>(cols[Math.sign(l.dx)]??=[]).push(l));
+  Object.values(cols).forEach(c=>{ c.sort((a,b)=>a.Y-b.Y); for(let i=1;i<c.length;i++){ const m=c[i-1].Y+Math.max(c[i-1].fs,c[i].fs)*1.5; if(c[i].Y<m) c[i].Y=m; } });
+  $("#labs").innerHTML=L.map(l=>{ const txt=l.raw?l.text:rich(l.text);
+    if(l.k==="tx") return `<text data-p="${l.id}" class="${l.cls}" x="${f1(l.X)}" y="${f1(l.Y+l.fs*.72)}" font-size="${l.fs}" text-anchor="middle">${txt}</text>`;
+    const sg=Math.sign(l.dx)||1;
+    return `<g data-p="${l.id}"><path d="M${f1(l.AA[0])} ${f1(l.AA[1])} L${f1(l.X)} ${f1(l.Y)}" fill="none" style="stroke:var(--edge)" stroke-width="1.6"/><rect x="${f1(l.AA[0]-5)}" y="${f1(l.AA[1]-5)}" width="10" height="10" style="fill:var(--plate);stroke:var(--ink)" stroke-width="1.6"/>`
+      +`<text class="${l.cls}" x="${f1(l.X+sg*16)}" y="${f1(l.Y+l.fs*.35)}" font-size="${l.fs}" text-anchor="${sg>0?"start":"end"}">${txt}</text></g>`; }).join("");
+  const r=$("#fit").getBoundingClientRect(), q=$("#labs").getBBox(); let x0=r.left,y0=r.top,x1=r.right,y1=r.bottom;
+  if(q.width){ x0=Math.min(x0,q.x); y0=Math.min(y0,q.y); x1=Math.max(x1,q.x+q.width); y1=Math.max(y1,q.y+q.height); }
+  return {x0,y0,x1,y1};
+}
+let sc=Math.min(V.max_scale??3, avH/bb.height, MAXW/bb.width), U;
+for(let k=0;k<10;k++){ U=place(sc,0,0); const f=Math.min(1,MAXW/(U.x1-U.x0),avH/(U.y1-U.y0)); if(f>.995) break; sc*=f*.98; }
+const ox=CX-(U.x0+U.x1)/2; U=place(sc,ox,0);
+// cả khối (chữ + hình) nằm giữa vùng theo chiều dọc
+const used=head+(U.y1-U.y0), off=Math.max(0,Math.round(((Z[1]-Z[0])-used)/2/8)*8);
+if(V.eyebrow) $("#eb").style.top=(Z[0]+off)+"px";
+if(V.heading) $("#ttl").style.top=(Z[0]+off+(V.eyebrow?60:0))+"px";
+U=place(sc,ox,(Z[0]+off+head)-U.y0);
+lives.forEach(L=>{ document.getElementById(L.id).innerHTML=L.fn(0); });
+
+if(DARK) V.exit=false;   // cảnh tối: nền giữ đặc tới khung cuối rồi cắt thẳng, chỉ chữ và hình mờ đi (không mờ cả nền thành xám)
+KIT.run(tl=>{
+  if(DARK) tl.to(["#ttl","#eb","#s"],{y:-20,opacity:0,duration:.4,ease:"sine.inOut"},Math.max(0,KIT.D-.4));
+  // nền tối hiện ngay từ khung đầu (cắt thẳng), không mờ dần qua nền sáng thành màu xám
+  if(V.eyebrow) KIT.rise(tl,"#eb",0,{y:24});
+  if(V.heading) KIT.rise(tl,"#ttl .line>span",.06,{y:40,stagger:.12});
+  anim.forEach(([q,t,o])=>{ tl.from(q,{y:o.y??22,duration:.9,ease:KIT.smooth},t); tl.from(q,{opacity:0,duration:.42,ease:"sine.inOut"},t); KIT.cue(t,"appear","cảnh "+(V.art||"")+" "+q); });
+  lives.forEach(L=>{ const el=document.getElementById(L.id), pr={_p:0, get p(){return this._p}, set p(v){ this._p=v; el.innerHTML=L.fn(v); }};
+    tl.to(pr,{p:1,duration:L.dur,ease:L.ease||"none"},L.t0); });
+});
+</script></body></html>

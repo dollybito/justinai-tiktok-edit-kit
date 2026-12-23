@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,height=1920">
+<link rel="stylesheet" href="brand_vars.css"><link rel="stylesheet" href="kit.css">
+<style>
+/* Dải lime liền ngay dưới màn hình demo, chạy hết bề ngang, góc vuông, viền mảnh. Chữ "Bước" không có nền đen phía sau (Justin 22/12/2026) */
+#band{position:absolute;left:0;width:1080px;background:var(--c-lime);box-sizing:border-box;border-top:2px solid #0B0B0B;border-bottom:2px solid #0B0B0B}
+.row{position:absolute;inset:0;display:flex;align-items:center;gap:26px;padding:0 64px}
+.num{flex:none;color:#343A04;font-family:var(--f-head);font-weight:700;font-size:44px;padding:4px 28px 6px 0;border-right:2px solid rgba(11,11,11,.28);letter-spacing:-.01em}
+.txt{font-family:var(--f-head);font-weight:700;font-size:64px;color:#0B0B0B;letter-spacing:-.03em;white-space:nowrap}
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1080" data-height="1920" data-start="0" data-duration="3">
+<div id="band"></div></div>
+<script src="vars.js"></script><script src="gsap.min.js"></script><script src="kit.js"></script>
+<script>
+const {V,D,$}=KIT;
+$("#band").style.top=(V.y??700)+"px"; $("#band").style.height=(V.h??110)+"px";
+const its=V.items||[{num:V.num??"Bước 1",text:V.text??"Tạo Skill"}], T=V.times||[0];
+its.forEach((s,i)=>{ const r=document.createElement("div"); r.className="row"; r.id="r"+i;
+  r.innerHTML=`<div class="num">${s.num}</div><div class="txt">${KIT.rich(s.text).replace(/<\/?em[^>]*>/g,"")}</div>`; $("#band").appendChild(r); });
+KIT.run(tl=>{
+  // drop: thanh bước dính dưới màn hình demo, cả khối trượt thẳng từ trên xuống cùng nhịp với màn hình (0,9 giây, không phóng to, không nảy). Justin 22/12/2026
+  const glide=x=>{if(x<=0)return 0;if(x>=1)return 1;let a=0,b=1,u=x;for(let i=0;i<40;i++){u=(a+b)/2;(3*(1-u)*(1-u)*u*.45+3*(1-u)*u*u*.15+u*u*u)<x?a=u:b=u}u=(a+b)/2;return 3*(1-u)*u*u+u*u*u};   // giống glide trong compose.py
+  if(V.drop) tl.from("#band",{y:-((V.y??700)+(V.h??110)),duration:1.1,ease:glide},0);
+  else tl.from("#band",{clipPath:"inset(0 100% 0 0)",duration:.9,ease:KIT.smooth},0);
+  its.forEach((s,i)=>{ if(i) tl.set("#r"+i+" > *",{opacity:0},0); });
+  if(!V.drop) tl.from("#r0 > *",{x:-40,opacity:0,duration:.85,stagger:.1,ease:KIT.smooth},.15);
+  its.forEach((s,i)=>{ if(!i) return; const at=T[i]??i*2;
+    tl.to("#r"+(i-1)+" > *",{opacity:0,x:30,duration:.25,ease:"sine.in"},at-.25);
+    tl.fromTo("#r"+i+" > *",{opacity:0,x:-40},{opacity:1,x:0,duration:.85,stagger:.08,ease:KIT.smooth,immediateRender:false},at);
+    KIT.cue(at,"appear","đổi bước "+s.num); });
+  KIT.cue(0,"appear","dải tên bước");
+});
+</script></body></html>

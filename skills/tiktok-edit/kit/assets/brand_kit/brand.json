@@ -1,0 +1,57 @@
+{
+ "name": "JustinAI",
+ "colors": {
+  "bg": "#070A0F",
+  "lime": "#C5FA1B",
+  "lime_light": "#D3FF4E",
+  "lime_pale": "#E6FF9E",
+  "lime_dark": "#B2E505",
+  "lime_deep": "#9ABF00",
+  "olive": "#7E9405",
+  "white": "#FFFFFF",
+  "bg_light": "#F8F9FA",
+  "grey": "#989898",
+  "grey_dark": "#1F1F1F",
+  "violet": "#7F51FF",
+  "pink": "#ECC9FF",
+  "warn_50": "#FFFAEB",
+  "warn_100": "#FEF0C7",
+  "warn_400": "#FDB022",
+  "warn_500": "#F79009",
+  "warn_600": "#DC6803",
+  "warn_700": "#B54708",
+  "danger_400": "#F97066",
+  "danger_500": "#F04438",
+  "danger_600": "#D92D20",
+  "danger_700": "#B42318"
+ },
+ "fonts": {
+  "family": "JAI Jakarta",
+  "heading_css": "\"JAI Jakarta\", \"Plus Jakarta Sans\"",
+  "body_css": "\"JAI Jakarta\", \"Plus Jakarta Sans\"",
+  "caption_family": "JAI Jakarta Bold",
+  "caption_file": "fonts/JAI-Jakarta-Bold.ttf"
+ },
+ "letter_spacing_em": -0.02,
+ "caption": {
+  "size": 98,
+  "outline": 5,
+  "spacing": -1.5,
+  "max_words": 4,
+  "min_words": 3
+ },
+ "safe_zone": {
+  "top": 0.1,
+  "bottom": 0.25,
+  "right": 0.15,
+  "left": 0.0667
+ },
+ "logo": {
+  "on_dark": "logo/logo_nen_toi.svg",
+  "on_light": "logo/logo_nen_sang.svg",
+  "width": 220,
+  "x": 72,
+  "y": 200
+ },
+ "colors_note": "warn_*: màu cảnh báo cho ý tiêu cực, thêm ngày 22/12/2026 vì design system trong Figma chưa có bảng màu ngữ nghĩa. Chữ cảnh báo (tone warn) dùng màu đỏ danger: trên nền trắng danger_600, trên nền tối danger_500 (Justin 22/12/2026)."
+}

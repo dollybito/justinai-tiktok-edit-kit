@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,height=1920">
+<link rel="stylesheet" href="brand_vars.css"><link rel="stylesheet" href="kit.css">
+<style>
+.t{font-size:64px;margin-bottom:22px}
+.s{display:flex;gap:30px;align-items:flex-start;padding:26px 0;border-top:2px solid var(--c-grey_dark);font-size:46px;line-height:1.25;font-weight:500}
+.b{flex:none;width:58px;height:58px;margin-top:0;background:var(--c-lime);color:var(--c-bg);font-family:var(--f-head);font-weight:600;font-size:36px;display:grid;place-items:center;letter-spacing:0}
+.is-full .t{font-size:104px;margin-bottom:40px}.is-full .s{font-size:68px;padding:40px 0;gap:36px}.is-full .b{width:84px;height:84px;font-size:52px}
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1080" data-height="1920" data-start="0" data-duration="3">
+<div id="stage" class="zone">
+<div class="card" id="card"><div class="h t safe" id="t"></div><div id="rows"></div></div>
+</div></div>
+<script src="vars.js"></script><script src="gsap.min.js"></script><script src="kit.js"></script>
+<script>
+const {V,D,$,$$}=KIT;
+
+$("#t").innerHTML=KIT.lines(V.title);
+const st=V.steps||[], num=V.numbered!==false;
+$("#rows").innerHTML=st.map((s,i)=>`<div class="s safe"><span class="b">${num?i+1:`<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="5"><path d="M5 18l8 8L29 8"/></svg>`}</span><span>${KIT.rich(s)}</span></div>`).join("");
+const gap=Math.min(.6,(D-1.1)/Math.max(1,st.length));
+KIT.run(tl=>{
+  if(!V.full) KIT.rise(tl,"#card",0,{y:70});
+  KIT.rise(tl,"#t .line>span",.06,{y:34,stagger:0.1});
+  KIT.cue(0,"appear","danh sách hiện");
+  $$(".s").forEach((r,i)=>{const s=(V.times&&V.times[i]!=null)?+V.times[i]:.4+i*gap;
+    KIT.rise(tl,r,s,{y:30,dur:.85});
+    KIT.cue(s+.04,"hover_or_small_ui","dòng "+(i+1));});
+});
+</script></body></html>

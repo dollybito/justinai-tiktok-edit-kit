@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=1080,height=1920">
+<link rel="stylesheet" href="brand_vars.css"><link rel="stylesheet" href="kit.css">
+<style>
+.t{font-size:60px;margin-bottom:40px}.row{margin-top:30px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:24px;font-size:40px;font-weight:500;margin-bottom:12px}
+.val{font-family:var(--f-head);font-weight:600;font-size:46px;white-space:nowrap}
+.track{height:54px;background:var(--c-grey_dark)}.fill{height:100%;background:var(--c-white)}
+.hi .fill{background:var(--c-lime)}.hi .val{color:var(--c-lime)}
+.note{margin-top:34px}
+.is-full .t{font-size:100px;margin-bottom:64px}.is-full .row{margin-top:48px}.is-full .top{font-size:56px;margin-bottom:18px}.is-full .val{font-size:68px}.is-full .track{height:96px}.is-full .note{font-size:42px;margin-top:52px}
+</style></head><body>
+<div id="root" data-composition-id="root" data-width="1080" data-height="1920" data-start="0" data-duration="3">
+<div id="stage" class="zone">
+<div class="card" id="card"><div class="h t safe" id="t"></div><div id="rows"></div><div class="note safe" id="note"></div></div>
+</div></div>
+<script src="vars.js"></script><script src="gsap.min.js"></script><script src="kit.js"></script>
+<script>
+const {V,D,$,$$}=KIT;
+
+$("#t").innerHTML=KIT.lines(V.title);
+const items=V.items||[], max=V.max||Math.max(...items.map(i=>+i.value),1);
+$("#rows").innerHTML=items.map(i=>`<div class="row safe ${i.hi?"hi":""}"><div class="top"><span>${KIT.rich(i.label)}</span><span class="val">${KIT.rich(i.display??i.value)}</span></div><div class="track"><div class="fill" style="width:${100*i.value/max}%"></div></div></div>`).join("");
+V.note?$("#note").innerHTML=KIT.rich(V.note):$("#note").remove();
+KIT.run(tl=>{
+  if(!V.full) KIT.rise(tl,"#card",0,{y:70});
+  KIT.rise(tl,"#t .line>span",.08,{y:34,stagger:0.1});
+  KIT.cue(0,"appear","biểu đồ hiện");
+  $$(".row").forEach((r,i)=>{const s=.3+i*.14;
+    tl.from(r.querySelector(".top"),{opacity:0,duration:.5,ease:"sine.inOut"},s);
+    tl.from(r.querySelector(".fill"),{scaleX:0,transformOrigin:"0% 50%",duration:.95,ease:KIT.smooth},s);
+    if(items[i].hi) KIT.cue(s+.38,"success","cột nổi bật chạy xong");});
+  if(V.note) tl.from("#note",{opacity:0,duration:.25},.3+items.length*.14+.3);
+});
+</script></body></html>

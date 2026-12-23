@@ -1,0 +1,10 @@
+# Học motion graphic từ video mẫu
+
+**Có video mẫu trong `assets/motion_refs/`** (file khổ nào cũng được):
+
+1. `.venv/bin/python scripts/learn_motion.py <file>` để tìm các lúc có chuyển động, rồi `--start --end` quanh từng lúc, bắt đầu ngay trước khi vật xuất hiện. Nhìn `sheet_detail.jpg` và `final.png`, lấy số trong `analysis.json` (easing, thời lượng, độ lệch, bo góc, bóng).
+2. `scripts/learn_motion.py --new <ten_template>`, viết `index.html`. Học chuyển động, bố cục, bo góc, bóng; **màu, font, logo phải đổi sang thương hiệu**, không chép logo, hình ảnh hay câu chữ của người khác. Quy ước: dữ liệu qua `KIT.V`, chữ dùng `KIT.lines` hoặc `KIT.rich`, phần tử có chữ mang class `safe`, hoạt cảnh viết trong `KIT.run(tl=>{})` bằng GSAP, mỗi lúc cần tiếng gọi `KIT.cue(giây, loại, mô tả)`. Không dùng `setTimeout`, CSS animation, hay số ngẫu nhiên.
+3. Điền `meta.json` (`use`, `captions`: `hide` nếu thẻ chiếm chỗ phụ đề, `vars` mẫu, `dur` mặc định). **Chuyển cảnh**: có ít nhất 2 khung hình che kín màn hình, ghi `cover` là giây che kín, `captions`: `hide`; lúc che kín gọi `KIT.cue` loại `scene_cut`. Chuyển cảnh mà **cảnh cũ và cảnh mới cùng hiện** (từng ô, từng dải mở ra) thì không dùng HTML: `meta.json` ghi `"kind":"transition"`, hình trộn bằng `scripts/transitions.py` (đọc `params`: cỡ ô, nhịp quét, sắc độ; xem mẫu `pixel_wipe`). Mẫu làm méo chính hình quay thì chưa có: nói thật. Chạy `--demo`, rồi `learn_motion.py <file> --start --end --compare <out.mov>` để so từng khung hình, chỉnh tới khi nhịp giống.
+4. `scripts/sync_skill.py` để thêm vào danh mục ở trên và lưu vào Skill.
+
+**Nhịp chuyển động (bắt buộc, kiểu Apple)**: khung hình đứng yên, không gì nảy, bật to nhỏ hay vượt đích. Thẻ, chữ, dòng, nút hiện bằng `KIT.rise(tl, vật, giây, {y, stagger})`: trôi lên 30 đến 70px và rõ dần, dài 0,85 đến 0,9 giây. Thanh chạy, số đếm, mép mở ra dùng `ease:KIT.smooth`, 0,95 giây. Biến mất: mờ dần 0,4 giây. Không dùng `back`, `elastic`, `bounce`. Video mẫu có nảy thì vẫn đổi sang nhịp này, trừ khi Justin yêu cầu riêng.
