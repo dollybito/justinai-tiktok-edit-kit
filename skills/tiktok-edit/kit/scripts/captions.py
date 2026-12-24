@@ -4,7 +4,7 @@ from PIL import ImageFont
 from common import *
 
 C = BRAND["caption"]; FONT = KIT / BRAND["fonts"]["caption_file"]
-CY = {"face": 1290, "split": 985, "screen": 1345, "broll": 1290, "card": 1365, "cutout": 1365, "screencard": 1365, "screenfull": 1350}   # tâm dòng phụ đề theo bố cục
+CY = {"face": 1290, "split": 985, "screen": 1345, "broll": 1290, "card": 1287, "cutout": 1201, "screencard": 1365, "screenfull": 1350}   # tâm dòng phụ đề theo bố cục
 norm = lambda w: re.sub(r"[^\w%]", "", w.lower())
 
 def ass_color(h): return f"&H00{h[5:7]}{h[3:5]}{h[1:3]}&".upper()

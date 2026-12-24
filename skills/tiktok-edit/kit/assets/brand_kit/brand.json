@@ -41,7 +41,7 @@
   "min_words": 3
  },
  "safe_zone": {
-  "top": 0.1,
+  "top": 0.059,
   "bottom": 0.25,
   "right": 0.15,
   "left": 0.0667

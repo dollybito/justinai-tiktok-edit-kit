@@ -44,7 +44,12 @@ def stage(name, vars_, dur):
     brand_files(d)
     (d / "vars.js").write_text(f"window.VARS={json.dumps(vars_, ensure_ascii=False)};window.DUR={dur};")
     html = (d / "index.html").read_text()
-    (d / "index.html").write_text(re.sub(r'data-duration="[^"]*"', f'data-duration="{dur}"', html, count=1))
+    html = re.sub(r'data-duration="[^"]*"', f'data-duration="{dur}"', html, count=1)
+    if q := vars_.get("lay"):   # thu và dời cả hình theo khung có mặt người (build.LAY), vẫn là nét vector nên không mờ
+        html, n1 = re.subn(r'(<div id="root"[^>]*>)', rf'\1<div style="position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;transform:translate({q[1]}px,{q[2]}px) scale({q[0]})">', html, count=1)
+        html, n2 = re.subn(r'<script src="vars.js">', '</div><script src="vars.js">', html, count=1)
+        if n1 + n2 != 2: raise SystemExit(f"Không dời được hình của template {name}")
+    (d / "index.html").write_text(html)
     return d, dur
 
 def list_templates():

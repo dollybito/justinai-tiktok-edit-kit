@@ -22,9 +22,16 @@ def person_fit(P, tk, iw, ih, t):
     if BAND: s = CHIN / (q["chin"] - q["top"]); return s, W / 2 - q["x"] * s, HEAD_TOP - q["top"] * s, None
     s = max(W / iw * 1.03, CHIN / (q["chin"] - q["top"]), min(W / iw * 1.07, (W / 2 - 44) / q["x"])); top = HEAD_TOP
     return s, min(0, max(W - iw * s, W / 2 - q["x"] * s)), max(top - q["top"] * s, H - ih * s), q.get("junk")
-# Người nói nằm trong dải liền sát đáy, giữ nguyên nền lúc quay, cao gần 1/4 video (Justin 24/12/2026: không tách nền, không để khung lơ lửng giữa màn hình). PERSON=big: người tách nền cỡ lớn, chỉ để lấy khung hình thumbnail
-BAND = None if os.environ.get("PERSON") == "big" else (1450, 470)   # y, cao
-if BAND: HEAD_TOP, CHIN = BAND[0] + 30, 335
+# Người nói nằm trong dải liền sát đáy, giữ nguyên nền lúc quay, cao 1/3 video (Justin 24/12/2026: không tách nền, không để khung lơ lửng giữa màn hình). PERSON=big: người tách nền cỡ lớn, chỉ để lấy khung hình thumbnail
+BAND = None if os.environ.get("PERSON") == "big" else (1280, 640)   # y, cao: đúng 1/3 video (Justin 24/12/2026 tối, trước đó là 1450, 470)
+if BAND: HEAD_TOP, CHIN = BAND[0] + 41, 456
+SLIDE = .6   # giây dải người trượt lên, xuống
+# Hình vẽ vẫn vẽ trong vùng y 208 đến 1268. Lúc dựng tự thu và dời lên để tiêu đề bắt đầu ở y 130: cảnh có mặt thu còn 92,6%, cảnh toàn màn hình giữ cỡ. (tỉ lệ, dời ngang, dời dọc)
+LAY = {"cutout": (.926, 40, -63), "card": (1, 0, -78)} if BAND else {}
+def lay(P, o, at):
+    """Phép dời của lớp phủ theo kiểu cảnh nó nằm trên."""
+    if o["template"] not in ("draw", "series_title", "headline", "illus", "scene"): return None
+    f = round(at * FPS) + 1; return LAY.get(next((g.get("view", "face") for g in P.seg if g["f0"] <= f < g["f0"] + g["n"]), None))
 PANEL = (24, 290, 1032, 970)
 SC_FY = 1010   # tâm mặt khi view = screencard: người đứng dưới thẻ màn hình và dải bước
 SF_H = 1140                                        # view = screenfull: màn hình demo tràn bề ngang y 0 đến 1140, không có người, dải bước nằm ngay dưới (Justin 22/12/2026)                       # khung màn hình khi view = screen
@@ -184,7 +191,7 @@ def segment_frames(P, g, logo, only=None, behind=()):
             if fade_out:
                 u = smooth(min(1, (n - 1 - i) / (.6 * FPS))); al, dy = u, round(50 * (1 - u))
             if BAND and v == "cutout":   # trượt lên khi vào, trượt xuống khi sang cảnh đồ hoạ
-                u = min(1.0 if not slide_in else smooth(min(1, (i + 1) / (.45 * FPS))), smooth(min(1, (n - 1 - i) / (.45 * FPS))) if fade_out else 1.0)
+                u = min(1.0 if not slide_in else smooth(min(1, (i + 1) / (SLIDE * FPS))), smooth(min(1, (n - 1 - i) / (SLIDE * FPS))) if fade_out else 1.0)
                 cp.band(c, im, m, s_, x_, y_, *BAND, round(BAND[1] * (1 - u)), rd_); yield c; continue
             cp.person(c, im, m, s_, x_, y_ + dy + (g.get("card_push", 0) if v == "screencard" else 0), al, junk)
             yield c; continue
@@ -265,6 +272,7 @@ def voice(P):
     run([FFMPEG, "-v", "error", "-y", "-i", raw, "-af", f"{tempo}{chain},volume={gain:.2f}dB,alimiter=limit=0.6:level=false:latency=true", "-ar", SR, out])
     y, _ = sf.read(out, dtype="float32"); N = P.n * SPF; return np.pad(y, (0, max(0, N - len(y))))[:N]
 
+CY_ = lambda g: captions.CY.get(g.get("view", "face"))
 def caption_file(P, ovs):
     # Từ nào còn nằm trong đoạn được giữ thì thành phụ đề
     cw = []; brks = {P.ref(x) for x in P.p.get("caption_breaks", [])}; fix = P.fix
@@ -275,7 +283,8 @@ def caption_file(P, ovs):
                 s = g["f0"] / FPS + max(0, w["s"] - g["start"]) / P.sp; e = g["f0"] / FPS + (min(g["end"], w["e"]) - g["start"]) / P.sp
                 cw.append(dict(w=fix.get(i, w["w"]), brk=i in brks, s=s, e=e, view=g.get("view", "face"), hide=any(o["hide"] and o["at"] - .05 <= s < o["at"] + o["dur"] - .05 for o in ovs)))
     for a in cw:   # phụ đề phải tắt trước khi thẻ che chữ hiện ra
-        a["limit"] = min([o["at"] for o in ovs if o["hide"] and o["at"] > a["s"]] + [P.total])
+        turn = [y["f0"] / FPS for x, y in zip(P.seg, P.seg[1:]) if CY_(x) != CY_(y) and y["f0"] / FPS > a["s"]]   # sang cảnh có chỗ đặt phụ đề khác thì tắt đúng lúc cắt
+        a["limit"] = min([o["at"] for o in ovs if o["hide"] and o["at"] > a["s"]] + turn[:1] + [P.total])
     return captions.build(cw, P.p.get("keywords", []), WORK / "captions.ass", P.total)
 
 def timing(P, o):
@@ -306,6 +315,7 @@ def prepare(P, engine="auto"):
             w = transitions.Wipe(meta, round(at * FPS) + round(meta["cover"] * FPS), o["template"])
             if any(abs(q.f0 - w.f0) < w.n + 2 for q in P.trans): raise SystemExit("Hai chuyển cảnh sát nhau quá")
             P.trans.append(w); ev.append(dict(id=f"ov{j+1}.1", t=w.c / FPS, type="scene_cut", desc="chuyển cảnh " + o["template"])); print(f"  chuyển cảnh {o['template']} tại {w.c/FPS:.2f}s"); continue
+        if q := lay(P, o, at): v["lay"] = q
         r = rt.render(o["template"], v, dur, engine=engine)
         if o.get("layer") == "behind":   # minh hoạ đặt sau lưng người đã tách nền, không đi qua lớp phủ
             P.behind.append(cp.Layer(dict(o, at=at, **r))); print(f"  lớp sau người {j+1}: {o['template']} tại {at:.2f}s"); ev += [dict(id=f"ov{j+1}.{k+1}", t=at + c["t"], type=c["type"], desc=f"{o['template']}: {c['desc']}") for k, c in enumerate(r["cues"]) if at + c["t"] < P.total - .1]; continue

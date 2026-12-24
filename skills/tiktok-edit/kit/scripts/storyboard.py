@@ -31,10 +31,11 @@ def shot(P, s):
         if not a <= t < a + d_: continue
         v = dict(o.get("vars", {}))
         if "times_word" in o: v["times"] = [round(max(0, P.out(P.words[P.ref(x)]["s"]) - a), 2) for x in o["times_word"]]
+        if q := B.lay(P, o, a): v["lay"] = q
         d, dd = rt.stage(o["template"], v, d_); _, un, _ = rt.inspect(d, dd); bad += [b["text"] for b in un]; pg = rt._page(); pg.evaluate("t=>{window.__timelines.root.seek(t)}", min(t - a, dd - .05))
         q = cv2.imdecode(np.frombuffer(pg.screenshot(omit_background=True, type="png"), np.uint8), cv2.IMREAD_UNCHANGED)
         if q.shape[2] == 3: im = q.copy()
-        else: cp.blend(im, q)
+        else: y1 = B.BAND[0] if B.BAND and o.get("layer") == "behind" else H; cp.blend(im[:y1], q[:y1])   # lớp sau người không đè lên dải mặt
     return cv2.resize(im, (CW, CH), interpolation=cv2.INTER_AREA), bad
 
 def said(P, at, dur):

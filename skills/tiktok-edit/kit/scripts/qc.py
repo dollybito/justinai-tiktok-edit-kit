@@ -86,8 +86,8 @@ for g in pipe(["-f", "lavfi", "-i", f"color=black:s={W}x{H}:r=6:d={dv:.3f}", "-v
 ck("Phụ đề trong vùng an toàn", bb[0] >= SAFE["x0"] and bb[1] >= SAFE["y0"] and bb[2] <= SAFE["x1"] and bb[3] <= SAFE["y1"], f"x {bb[0]}-{bb[2]} (cho phép {SAFE['x0']}-{SAFE['x1']}), y {bb[1]}-{bb[3]} (cho phép {SAFE['y0']}-{SAFE['y1']})")
 un = [(o["template"], o["unsafe"][0]["text"]) for o in B["overlays"] if o["unsafe"]]; ck("Thẻ và chữ động trong vùng an toàn", not un, "; ".join(f"{a}: {b}" for a, b in un) or f"{len(B['overlays'])} thẻ")
 # Bố cục như thiết kế web: lớp chữ và hình không chồng nhau, không dí sát nhau, đồ hoạ chừa khoảng thở phía trên đầu (Justin 22/12/2026)
-HEAD_TOP = 1316;   # mép trên phụ đề: đồ hoạ dừng ở y 1268, dải người nói ở y 1450
-GAP_HEAD, GAP_ITEM = 48, 32 # GAP_HEAD, GAP_ITEM = 48, 32
+HEAD_TOP = 1152;   # mép trên phụ đề cảnh có mặt: đồ hoạ dừng ở y 1111, dải người nói ở y 1280
+GAP_HEAD, GAP_ITEM = 40, 32 # GAP_HEAD, GAP_ITEM = 48, 32
 cut = [(g["f0"] / FPS, (g["f0"] + g["n"]) / FPS) for g in B["segments"] if g.get("view") == "cutout"]
 full_card = lambda b: b[2] - b[0] > 1000 and b[3] - b[1] > 1800   # thẻ phủ kín màn hình (nền đen) che cả người, không tính
 ob = [(j, o) for j, o in enumerate(B["overlays"]) if o.get("box") and not full_card(o["box"]) and o["template"] not in ("cta_end", "step_band")]

@@ -10,14 +10,15 @@ if __name__ == "__main__":
         if a and str(j) not in a: continue
         at, dur, _ = B.timing(P, o); v = dict(o.get("vars", {}))
         if "times_word" in o: v["times"] = [round(max(0, P.out(P.words[P.ref(x)]["s"]) - at), 2) for x in o["times_word"]]
+        if q := B.lay(P, o, at): v["lay"] = q
         d, dur = rt.stage(o["template"], v, dur); _, bad, _ = rt.inspect(d, dur); pg = rt._page(); row = []
         for k in range(N):
             t = [.12, .32, .55, .78, .97][k] * (dur - (0 if v.get("card") else .42)); pg.evaluate("t=>{window.__timelines.root.seek(t)}", t)
             im = cv2.imdecode(np.frombuffer(pg.screenshot(omit_background=True, type="png"), np.uint8), cv2.IMREAD_UNCHANGED); c = cp.bg_image("grid").copy()
             if im.shape[2] == 3: c = im.copy()
             else: cp.blend(c, im)
-            if not v.get("card"): c[1450:] = (120, 165, 200)
-            cv2.rectangle(c, (160, 1316), (920, 1414), (60, 60, 60), 3); cv2.putText(c, f"{j} {t:.1f}s", (30, 90), 0, 2, (0, 0, 220), 5)
+            if not v.get("card"): c[1280:] = (120, 165, 200)
+            cy = 1287 if v.get("card") else 1201; cv2.rectangle(c, (160, cy - 49), (920, cy + 49), (60, 60, 60), 3); cv2.putText(c, f"{j} {t:.1f}s", (30, 90), 0, 2, (0, 0, 220), 5)
             row.append(cv2.resize(c, (378, 672), interpolation=cv2.INTER_AREA))
         R.append(np.hstack(row)); print(j, Path(v.get("draw", o["template"])).stem, f"{at:.1f}s dài {dur:.1f}s", "NGOÀI VÙNG: " + str([b["text"] for b in bad]) if bad else "")
     cv2.imwrite(str(WORK / f"sketch{a[0] if a else str()}.jpg"), np.vstack(R)); rt.close_browser()
