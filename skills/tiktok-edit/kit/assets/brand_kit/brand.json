@@ -41,8 +41,8 @@
   "min_words": 3
  },
  "safe_zone": {
-  "top": 0.059,
-  "bottom": 0.25,
+  "top": 0.1395,
+  "bottom": 0.1927,
   "right": 0.15,
   "left": 0.0667
  },
@@ -51,7 +51,7 @@
   "on_light": "logo/logo_nen_sang.svg",
   "width": 220,
   "x": 72,
-  "y": 200
+  "y": 280
  },
  "colors_note": "warn_*: màu cảnh báo cho ý tiêu cực, thêm ngày 22/12/2026 vì design system trong Figma chưa có bảng màu ngữ nghĩa. Chữ cảnh báo (tone warn) dùng màu đỏ danger: trên nền trắng danger_600, trên nền tối danger_500 (Justin 22/12/2026)."
 }

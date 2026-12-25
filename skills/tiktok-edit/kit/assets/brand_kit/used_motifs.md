@@ -38,3 +38,35 @@
 ## 2026-12-22_claude-vo-long-tinh-nang-skill
 - đồng hồ bấm giờ "8 tiếng đi làm"; chồng bong bóng chat; sổ tay nhân viên; cửa sổ chat mở mới; ba thẻ dặn dò; nhắn qua nhắn lại; vòng lặp quay
 - đóng gói ba lớp thành khối Skill; so sánh Chat và Skill; danh sách 3 bước; ghép khối tự xây; bốn khối công việc; chồng thẻ lộn xộn xếp thẳng; cột thời gian trước và sau; tâm điểm giữa vòng tròn; ô comment
+
+## 2026-12-24_cong-thuc-prompt-5-phan-giao-viec-cho-ai
+- "nói tới 10 lần vẫn chưa ra kết quả": gạch từng vạch đếm lên bảng tới lần thứ 10, tờ kết quả vẫn là dấu hỏi
+- "công thức viết prompt": năm ô cộng lại như phép toán, ra dấu bằng là robot AI làm đúng ý
+- "sếp giao: lên kế hoạch ra mắt sản phẩm mới, và không nói gì hơn": sếp chỉ tay buông một câu rồi quay lưng, nhân viên cầm sổ trắng ngơ ngác
+- nền tối: "mất rất nhiều thời gian để mò mẫm": một mình soi đèn pin trong bóng tối, chỗ nào soi tới cũng chỉ thấy dấu hỏi
+- "sản phẩm gì, tổ chức ở đâu, bao nhiêu khách hàng, ngân sách bao nhiêu": tấm áp phích sự kiện bốn ô, hỏi tới đâu hình hiện tới đó
+- "đúng hướng và dễ dàng hơn": lăn quả bowling thẳng một đường, ky đổ hết trong một lần
+- "giao việc cho AI cũng giống như giao việc cho một nhân viên": robot và nhân viên đeo thẻ, cùng nhận một tờ đầu việc y hệt
+- "AI sẽ dễ hiểu mình cần làm gì, triển khai thế nào, kết quả đáp ứng gì": đầu robot khổng lồ, từng ý sáng lên trên màn hình
+- "prompt nên có 5 phần": chiếc burger năm tầng tách lớp, đọc tới phần nào thì tầng đó lên màu
+- "hãy bắt đầu với 3 thành phần chính": ba quả bóng bay mang số 1, 2, 3 bay lên
+- "bối cảnh": màn sân khấu mở ra, tấm biển nói mình đang làm việc gì và có thông tin nào thả xuống
+- "nhiệm vụ: nói rõ muốn AI làm chính xác đầu việc gì": mũi tên mang tên việc cắm đúng hồng tâm
+- "định dạng: muốn nhận kết quả như thế nào": máy bán hàng tự động, bấm chọn dạng bảng thì đúng tấm bảng rơi xuống khay
+- "với 3 thành phần này AI đã đủ cơ sở": nồi trên kiềng ba chân, mỗi chân là một thành phần, đứng vững và sôi
+- "tác vụ rộng và phức tạp hơn thì bổ sung 2 thành phần cuối": burger đang có ba tầng, hai tầng còn thiếu rơi xuống cho đủ
+- "ví dụ mẫu: cho AI xem một kết quả mong muốn": robot nhìn bức mẫu treo tường rồi vẽ lại y hệt trên giá
+- "giới hạn: điều AI cần tuân thủ và không được làm": trọng tài giơ tay ở vạch phấn, robot đứng đúng phần sân của mình
+- "thử giao cùng một đầu việc cho ChatGPT": hai ống nghiệm trên giá, nhỏ cùng một giọt đầu việc vào cả hai
+- tô từng phần trong prompt dài thật trên màn hình demo: bối cảnh, nhiệm vụ, định dạng, ví dụ mẫu, giới hạn
+- khoanh thẳng lên bảng kết quả thật: khung giờ, deadline, mức độ ưu tiên, giờ dự phòng
+- "cùng một công cụ, một nhiệm vụ, khác cách giao là khác kết quả": một robot nhận cùng việc "Lên lịch tuần", tờ giao một dòng ra tờ kết quả lèo tèo, tờ giao đủ ra bảng lịch kín
+- "chưa biết cung cấp gì thì nhắn: chủ động hỏi thêm thông tin nếu cần": câu đó tự gõ vào ô chat, bấm gửi
+- "AI hỏi thêm thông tin còn thiếu rồi tự tổng hợp thành prompt hoàn chỉnh": robot cầm micro phỏng vấn, câu trả lời lấp đầy tờ prompt
+- "dùng AI mỗi ngày thì áp dụng công thức 5 thành phần": tờ giấy nhớ năm dòng dán ngay lên màn hình máy tính
+- "làm việc đủ lâu, AI hiểu bạn hơn, không cần viết chi tiết": khách quen chỉ nói "như mọi khi", robot sau quầy đã biết pha gì
+- "vẫn phải đảm bảo thông tin cốt lõi": quả táo bổ đôi, ba hạt trong lõi là ba thành phần không được thiếu
+- "không phải viết prompt thật dài mà là đúng và đủ": cuộn giấy dài lê thê trải khắp sàn, cắt lại còn một tấm thẻ gọn
+- "Comment Prompt, mình gửi bộ prompt mẫu": gõ chữ Prompt vào ô bình luận, một con ngỗng bay tới ngậm phong thư
+- "Mình là Justin, hẹn gặp lại": tấm biển treo cửa lật sang mặt hẹn gặp lại, đung đưa nhẹ
+- đánh dấu ngay trên câu trả lời thật: ngoặc nhọn gom cả danh sách, ghi "Chung chung", rồi "Chưa sát lịch"

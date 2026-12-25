@@ -122,7 +122,7 @@ def back(a):
 
 def close(a):
     import archive
-    if not a or not archive.slug(a[0]): raise SystemExit('Cần tên video: close "Chúc Trung thu công ty"')
+    if not a or not archive.slug(a[0]): raise SystemExit('Cần tên video: close "Công thức prompt 5 phần"')
     if not (WORK / "plan.json").exists(): raise SystemExit("Không có video nào đang làm")
     f = OUT / f"tiktok_v{last()}.mp4"
     if not f.exists() or (WORK / "plan.json").read_bytes() != (DONE / f"v{last()}.json").read_bytes(): raise SystemExit("Bản người dùng đã xem khác kịch bản hiện tại. Chạy build, xem lại, deliver rồi mới chốt")

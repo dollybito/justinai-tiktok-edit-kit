@@ -46,3 +46,4 @@ Script tự báo LỖI khi chữ ra ngoài phần trang cá nhân còn hiện (g
 - Câu hook chữ đen như tiêu đề trong video, không đặt đè lên mặt hay miệng; người nhỏ thì chữ nằm giữa thẻ series và đỉnh đầu (22/12/2026).
 - Người trong video nhỏ, còn thumbnail phải dùng người cỡ lớn: lấy khung bằng `PERSON=big HEAD_TOP=930 .venv/bin/python scripts/build.py --still 8.2 --nocap --plan workspace/plan_thumb.json` (bản sao của plan, chỉ dời thẻ series lên y 246), chữ hook ra khoảng 108px (24/12/2026).
 - Thumbnail phải cùng màu da và đủ tay như video mới nhất; sửa tách nền hay màu trong video thì làm lại thumbnail (24/12/2026).
+- Khung phía trên luôn là thẻ series "AI *Vỡ Lòng*" / "Cho Dân *Văn Phòng*" (nhãn SERIES), y hệt mọi tập; tên nội dung của video không đưa vào khung này, chỉ nằm ở câu hook bên dưới (Justin 24/12/2026).

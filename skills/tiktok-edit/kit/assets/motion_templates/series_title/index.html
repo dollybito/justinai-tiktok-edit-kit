@@ -19,7 +19,7 @@
 <script>
 const {V,D,$}=KIT;
 $("#wrap").style.top=(V.y??250)+"px";
-$("#ks").textContent=(V.kicker??"SERIES").toUpperCase();
+$("#ks").textContent=(V.kicker??"SERIES").toUpperCase(); if(V.squares===false) document.querySelectorAll("#kick i").forEach(e=>e.remove());
 $("#l1").innerHTML=KIT.rich(V.line1??"Claude *Vỡ Lòng*").replace(/class="hl"/g,"");
 $("#l2").innerHTML=KIT.rich(V.line2??"Cho Dân Văn Phòng").replace(/<em[^>]*>/g,"<span>").replace(/<\/em>/g,"</span>");
 KIT.run(tl=>{

@@ -2,6 +2,7 @@
 import sys, re
 import cv2, numpy as np
 from common import *
+import zones
 from media import scene_at, xcorr
 
 res = []
@@ -101,7 +102,7 @@ for k, (i, p) in enumerate(ob):
         A, Bx = p["box"], q["box"]
         if not (A[2] + GAP_ITEM <= Bx[0] or Bx[2] + GAP_ITEM <= A[0] or A[3] + GAP_ITEM <= Bx[1] or Bx[3] + GAP_ITEM <= A[1]): lay.append(f"lớp {i+1} và {j+1} chồng hoặc sát nhau dưới {GAP_ITEM}px")
 ck("Chữ và hình không chồng nhau, có khoảng thở", not lay, "; ".join(lay[:4]) or f"{len(ob)} lớp, cách phụ đề ≥ {GAP_HEAD}px, cách nhau ≥ {GAP_ITEM}px")
-L = BRAND["logo"]; ck("Logo trong vùng an toàn", L["x"] >= SAFE["x0"] and L["y"] >= SAFE["y0"] and L["x"] + L["width"] <= SAFE["x1"])
+if load(WORK / "plan.json").get("logo", True): L = BRAND["logo"]; ck("Logo trong vùng an toàn", L["x"] >= SAFE["x0"] and L["y"] >= SAFE["y0"] and L["x"] + L["width"] <= SAFE["x1"])
 
 # Nghe lại bản dựng: so lời thật trong video với lời cần có, bắt được "ờ" còn sót hoặc chữ bị cắt cụt
 if "--listen" in sys.argv:
@@ -135,7 +136,7 @@ else:
 T = []
 for t in M:
     p = subprocess.run([FFMPEG, "-v", "error", "-ss", f"{t:.3f}", "-i", str(f), "-frames:v", "1", "-vf", "scale=216:384", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], capture_output=True).stdout
-    im = np.frombuffer(p, np.uint8).reshape(384, 216, 3).copy(); s = [round(q / 5) for q in SAFE.values()]; cv2.rectangle(im, (s[0], s[1]), (s[2], s[3]), (120, 120, 120), 1); cv2.putText(im, f"{t:.1f}s", (5, 376), 0, .5, (30, 250, 197), 2); T.append(im)
+    im = np.frombuffer(p, np.uint8).reshape(384, 216, 3).copy(); im = zones.paint(cv2.resize(im, (W, H))); im = cv2.resize(im, (216, 384), interpolation=cv2.INTER_AREA); cv2.putText(im, f"{t:.1f}s", (5, 376), 0, .5, (30, 250, 197), 2); T.append(im)
 while len(T) % 6: T.append(np.zeros_like(T[0]))
 cv2.imwrite(str(WORK / "contact_sheet.jpg"), np.vstack([np.hstack(T[i:i + 6]) for i in range(0, len(T), 6)])); save(WORK / "qc.json", res)
 n = sum(not r["ok"] for r in res); print(f"\n{len(res)-n}/{len(res)} mục đạt. Khung hình: workspace/contact_sheet.jpg"); sys.exit(1 if n else 0)

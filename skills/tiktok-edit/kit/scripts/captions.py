@@ -2,9 +2,10 @@
 import re
 from PIL import ImageFont
 from common import *
+import zones
 
 C = BRAND["caption"]; FONT = KIT / BRAND["fonts"]["caption_file"]
-CY = {"face": 1290, "split": 985, "screen": 1345, "broll": 1290, "card": 1287, "cutout": 1201, "screencard": 1365, "screenfull": 1350}   # tâm dòng phụ đề theo bố cục
+CY = {"face": 1290, "split": 985, "screen": 1345, "broll": 1290, "screencard": 1365, **zones.CAP}   # tâm dòng phụ đề theo bố cục
 norm = lambda w: re.sub(r"[^\w%]", "", w.lower())
 
 def ass_color(h): return f"&H00{h[5:7]}{h[3:5]}{h[1:3]}&".upper()
@@ -94,7 +95,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         esc = lambda x: x.replace("{", "(").replace("}", ")")
         col = lambda i: ("{\\c" + ass_color(COL["lime"]) + "}" + esc(tok[i]) + "{\\c" + ass_color(COL["white"]) + "}") if g[i]["k"] in hit else esc(tok[i])
         txt = "\\N".join(" ".join(col(i) for i in l) for l in line)
-        cy = CY.get(g[0]['view'], 1290) - (round(fs * .62) if len(line) > 1 else 0)   # 2 dòng: đẩy lên nửa dòng để đáy vẫn trong vùng an toàn
+        cy = CY.get(g[0]['view'], 1290) - (max(0 if g[0]['view'] in ('card', 'screenfull') else round(fs * .62), CY.get(g[0]['view'], 1290) + round(fs * 1.18) - zones.BOTTOM) if len(line) > 1 else 0)   # 2 dòng: đẩy lên vừa đủ để đáy vẫn trong vùng an toàn; cảnh có mặt thì luôn đẩy nửa dòng để không chạm dải người
         fx = f"{{\\pos({cx},{cy})\\fad(130,0)" + (f"\\fs{fs}" if fs != size else "") + "}"
         ev.append(f"Dialogue: 0,{tc(s)},{tc(max(e, s + .12))},{'Box' if g[0]['view'] == 'broll' else 'Cap'},,0,0,0,,{fx}{txt}")
     Path(path).write_text(head + "\n".join(ev) + "\n"); return len(ev)

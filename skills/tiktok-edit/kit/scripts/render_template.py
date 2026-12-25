@@ -7,6 +7,7 @@ Dùng Hyperframes; nếu lỗi thì tự chuyển sang Playwright + FFmpeg.
 import argparse, hashlib, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 from common import *
+import zones
 
 HF = ROOT / ".tools/hyperframes/node_modules/.bin" / ("hyperframes.cmd" if os.name == "nt" else "hyperframes")
 
@@ -78,6 +79,13 @@ def inspect(d, dur):
       const r=document.createRange(); r.selectNodeContents(e); const a=e.getBoundingClientRect(), b=e.tagName==='IMG'?a:r.getBoundingClientRect();
       return {text:(e.textContent||e.id).trim().slice(0,40),x0:Math.min(a.left,b.left),y0:a.top,x1:Math.max(a.right,b.right),y1:a.bottom}})}""", max(0, dur - .3))
     bad = [b for b in boxes if b["x0"] < SAFE["x0"] - 1 or b["x1"] > SAFE["x1"] + 1 or b["y0"] < SAFE["y0"] - 1 or b["y1"] > SAFE["y1"] + 1]
+    # mọi chữ trong hình vẽ: có bị nút hay thanh của TikTok đè lên không (Justin 24/12/2026)
+    hit = {}
+    for t in sorted({dur * .55, dur * .78, max(0, dur - .5)}):   # ba lúc: chữ hiện muộn vẫn bắt được, trước khi thẻ mờ đi
+        for b in pg.evaluate("""t=>{window.__timelines.root.seek(t);return [...document.querySelectorAll('svg text')].map(e=>{let o=1;for(let q=e;q&&q.nodeType===1;q=q.parentNode)o*=+getComputedStyle(q).opacity;
+          const r=e.getBoundingClientRect();return {text:e.textContent.trim().slice(0,40),o,x0:r.left,y0:r.top,x1:r.right,y1:r.bottom}})}""", t):
+            if b["text"] and b["o"] > .9 and b["x1"] > b["x0"] and b["x1"] > 0 and b["x0"] < W and b["y1"] > 0 and b["y0"] < H and (n := zones.covered(b["x0"], b["y0"], b["x1"], b["y1"])): hit[b["text"]] = dict(b, text=f"'{b['text']}' ({n})")
+    bad = [b for b in bad if b["text"] not in hit] + list(hit.values())
     return cues, bad, measure(pg, dur)
 
 def measure(pg, dur):

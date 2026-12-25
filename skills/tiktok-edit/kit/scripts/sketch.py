@@ -3,6 +3,7 @@
 import sys, io
 import cv2, numpy as np
 from common import *
+import zones
 import build as B, compose as cp, render_template as rt
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if x.isdigit()]; P = B.Plan(load(WORK / "plan.json")); N = 5; R = []
@@ -18,7 +19,7 @@ if __name__ == "__main__":
             if im.shape[2] == 3: c = im.copy()
             else: cp.blend(c, im)
             if not v.get("card"): c[1280:] = (120, 165, 200)
-            cy = 1287 if v.get("card") else 1201; cv2.rectangle(c, (160, cy - 49), (920, cy + 49), (60, 60, 60), 3); cv2.putText(c, f"{j} {t:.1f}s", (30, 90), 0, 2, (0, 0, 220), 5)
+            cy = zones.CAP["card" if v.get("card") else "cutout"]; c = zones.paint(c); cv2.rectangle(c, (160, cy - 49), (920, cy + 49), (60, 60, 60), 3); cv2.putText(c, f"{j} {t:.1f}s", (30, 90), 0, 2, (0, 0, 220), 5)
             row.append(cv2.resize(c, (378, 672), interpolation=cv2.INTER_AREA))
         R.append(np.hstack(row)); print(j, Path(v.get("draw", o["template"])).stem, f"{at:.1f}s dài {dur:.1f}s", "NGOÀI VÙNG: " + str([b["text"] for b in bad]) if bad else "")
     cv2.imwrite(str(WORK / f"sketch{a[0] if a else str()}.jpg"), np.vstack(R)); rt.close_browser()

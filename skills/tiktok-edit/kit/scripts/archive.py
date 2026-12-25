@@ -1,16 +1,23 @@
 """Cất video đã chốt vào output_final theo tháng, và theo dõi phần đã đưa lên Google Drive (cùng cách chia tháng).
 
 output_final/2026-12/
-   videos/2026-12-21_chuc-trung-thu.mp4         thumbnails/2026-12-21_chuc-trung-thu.jpg      hai thư mục này lên Drive
-   source/2026-12-21_chuc-trung-thu/            chỉ ở trên máy: originals/ (file trong input_raw), du_an.zip (kịch bản dựng), noi-dung.txt
+   videos/2026-12-24_cong-thuc-prompt.mp4         thumbnails/2026-12-24_cong-thuc-prompt.jpg      
+   source/2026-12-24_cong-thuc-prompt/            originals/ (file trong input_raw), du_an.zip (kịch bản dựng), noi-dung.txt
+
+Mọi thứ đều lên Drive. Chốt xong thì máy chỉ giữ thumbnail, du_an.zip, noi-dung.txt và danh sách (Justin 24/12/2026, cách C)
 
   python scripts/archive.py draft <tên video>               # bản cũ đã có bản mới thay: chuyển sang drafts/
-  python scripts/archive.py drive-push [--month 2026-12]   # chép video và thumbnail lên Drive qua app Google Drive, mặc định các tháng đã qua
+  python scripts/archive.py drive-done                     # sau mỗi lần chốt: đưa hết lên Drive, tải ngược về so khớp, rồi xoá file nặng trên máy
+  python scripts/archive.py drive-push [--month 2026-12]   # chỉ đưa lên và so khớp, không xoá
+  python scripts/archive.py drive-free                     # chỉ in danh sách file nặng đủ điều kiện xoá, không xoá
+  python scripts/archive.py drive-auto on|off              # người dùng đã duyệt cho tự xoá hay chưa
   python scripts/archive.py drive-month 2027-01 <id>       # ghi nhận thư mục tháng vừa tạo trên Drive
   python scripts/archive.py drive-status
+  python scripts/archive.py drive-fetch <tên video> [thư mục] [--video]   # lấy raw từ Drive về (thêm --video: cả video thành phẩm)
   python scripts/archive.py drive-set <link thư mục TikTok trên Drive> "<đường dẫn trong My Drive>"
 """
-import csv, re, subprocess, sys, time, unicodedata, zipfile
+import csv, hashlib, os, re, subprocess, sys, threading, time, unicodedata, zipfile
+from concurrent.futures import ThreadPoolExecutor
 from common import *
 LIB = OUT; DB = LIB / ".drive.json"; COLS = ["Ngày", "Tên video", "Nội dung", "Từ khoá", "Giây", "Video", "Thumbnail"]; UP = ("videos", "thumbnails"); DRAFT = "drafts"   # ba thư mục này lên Drive; drafts: bản cũ đã được bản khác thay
 KEEP = ("plan.json", "thumb.json", "thumb_art.svg", "transcript.json", "transcript.srt", "ingest.json", "input_sig.json", "source.json", "build.json", "qc.json")
@@ -34,7 +41,7 @@ def listing(path, row):
 
 def close(title, f):
     s = slug(title)
-    if not s: raise SystemExit("Cần tên video, ví dụ: close \"Chúc Trung thu công ty\"")
+    if not s: raise SystemExit("Cần tên video, ví dụ: close \"Công thức prompt 5 phần\"")
     text, kw, dur = spoken(); day = time.strftime("%Y-%m-%d"); name = f"{day}_{s}"; n = 2
     M = LIB / day[:7]
     while (M / "source" / name).exists() or (M / "videos" / f"{name}.mp4").exists(): name = f"{day}_{s}-{n}"; n += 1
@@ -43,6 +50,7 @@ def close(title, f):
     if th.exists(): shutil.move(th, t)
     for p in real(INPUT): q = d / "originals" / p.relative_to(INPUT); q.parent.mkdir(parents=True, exist_ok=True); shutil.move(p, q)
     ps = [p for p in [WORK / k for k in KEEP] + sorted(WORK.glob("track_*.json")) + (real(WORK / "broll") if (WORK / "broll").exists() else []) + sorted((WORK / "draw").glob("*.js")) + [WORK / "takes/pick.json"] if p.exists()]
+    used = {WORK / m for m in re.findall(r'"workspace/([^"]+)"', (WORK / "plan.json").read_text())}; ps += sorted(p for p in used if p.is_file() and p not in ps)
     log_motifs(name, [p.read_text() for p in sorted((WORK / "draw").glob("*.js"))])
     with zipfile.ZipFile(d / "du_an.zip", "w", zipfile.ZIP_DEFLATED) as z: [z.write(p, p.relative_to(WORK)) for p in ps]
     with zipfile.ZipFile(d / "du_an.zip") as z:
@@ -52,6 +60,9 @@ def close(title, f):
     (d / "noi-dung.txt").write_text(f"{title}\nNgày: {day[8:]}/{day[5:7]}/{day[:4]}\nThời lượng: {dur} giây\nTừ khoá: {', '.join(kw)}\n\nLời nói:\n{text}\n")
     row = dict(zip(COLS, [day, title, text, ", ".join(kw), dur, str(v.relative_to(LIB)), str(t.relative_to(LIB)) if t.exists() else ""]))
     listing(LIB / "DANH_SACH.csv", row); print(f"Đã lưu: {rel(v)}" + (f" và {rel(t)}" if t.exists() else " (chưa có thumbnail)"))
+    r = WORK / "reopened.txt"
+    if r.exists(): o = r.read_text().strip(); r.unlink(); (any(k.split("/")[1] == "videos" and Path(k).stem == o for k in db()["files"]) or list(LIB.glob(f"20??-??/videos/{o}.mp4"))) and draft(o)
+    if db()["root"]: print("Chạy nền tiếp: archive.py drive-done")
 
 # ---- Sổ hình đã dùng: video sau không lặp lại hình và mô típ của video trước (Justin 24/12/2026)
 MOTIFS = KIT / "used_motifs.md"
@@ -77,21 +88,26 @@ def reused(lim=.45):
     return out
 
 def draft(name):
-    """Chuyển một bản cũ (đã có bản khác thay) sang drafts của tháng đó, không xoá gì. Vẫn tìm và mở lại được."""
-    n = Path(name).stem; v = next(iter(LIB.glob(f"20??-??/videos/{n}.mp4")), None)
-    if not v: raise SystemExit("Không thấy video này trong output_final")
-    M = v.parent.parent; D_ = M / DRAFT; D_.mkdir(exist_ok=True); b = db(); mv = {}
-    for a in (v, M / "thumbnails" / f"{n}.jpg"):
-        t = D_ / a.name
-        if not a.exists(): continue
-        if t.exists(): raise SystemExit(f"Đã có {rel(t)}, không đè")
-        shutil.move(a, t); mv[str(a.relative_to(LIB))] = str(t.relative_to(LIB))
-        if str(a.relative_to(LIB)) in b["files"]: print(f"Bản trên Drive vẫn ở chỗ cũ: {a.relative_to(LIB)}")
+    """Chuyển một bản cũ (đã có bản khác thay) sang drafts của tháng đó, cả trên máy lẫn trên Drive. Không xoá gì."""
+    n = Path(name).stem; b = db(); ks = sorted({str(p.relative_to(LIB)) for k in UP for p in LIB.glob(f"20??-??/{k}/{n}.*")} | {k for k in b["files"] if k.split("/")[1] in UP and Path(k).stem == n}); mv = {}
+    if not any(k.endswith(".mp4") for k in ks): raise SystemExit("Không thấy video này trong output_final hay trên Drive")
+    base = mount(b) if any(k in b["files"] for k in ks) else None
+    for k in ks:
+        w = f"{k[:7]}/{DRAFT}/{Path(k).name}"; a, t = LIB / k, LIB / w
+        if t.exists() or w in b["files"]: raise SystemExit(f"Đã có {w}, không đè")
+        if k in b["files"]:
+            d = month_dir(base, b, k[:7]); x, y = d / k[8:], d / w[8:]; i = b["files"][k]["id"]; y.parent.mkdir(exist_ok=True)
+            if y.exists() or gid(x) != i: raise SystemExit(f"Trên Drive không chuyển được {k}, chưa đổi gì với file này")
+            x.rename(y)
+            if not wait(lambda: gid(y) == i, 60): raise SystemExit(f"Trên Drive chưa chuyển xong {k}, xem lại")
+            b["files"][w] = b["files"].pop(k); save(DB, b)
+        if a.exists(): t.parent.mkdir(exist_ok=True); shutil.move(a, t)
+        mv[k] = w
     p = LIB / "DANH_SACH.csv"; rows = list(csv.DictReader(p.open(encoding="utf-8-sig")))
     for x in rows:
         if x["Video"] in mv: x["Video"] = mv[x["Video"]]; x["Thumbnail"] = mv.get(x["Thumbnail"], x["Thumbnail"]); x["Tên video"] += "" if "(bản cũ)" in x["Tên video"] else " (bản cũ)"
     with p.open("w", encoding="utf-8-sig", newline="") as f: w = csv.DictWriter(f, COLS); w.writeheader(); w.writerows(rows)
-    print("Đã chuyển:", ", ".join(mv.values()))
+    print("Đã chuyển sang bản cũ:", ", ".join(mv.values()))
 
 def find(q):
     k = slug(q).split("-"); p = LIB / "DANH_SACH.csv"; on = load(DB)["files"] if DB.exists() else {}
@@ -105,13 +121,15 @@ def reopen(path):
     n = Path(path).stem; d = next(iter(LIB.glob(f"20??-??/source/{n}/du_an.zip")), None); d = d and d.parent   # nhận tên video hoặc đường dẫn
     if not d: raise SystemExit("Không thấy file dựng của video này trong output_final")
     if real(INPUT) or (WORK / "plan.json").exists(): raise SystemExit("Đang có video khác dở dang. Chốt video đó trước rồi mới mở lại video cũ")
-    shutil.copytree(d / "originals", INPUT, dirs_exist_ok=True); zipfile.ZipFile(d / "du_an.zip").extractall(WORK); print("Đã mở lại, sửa bằng set rồi build như thường")
+    fetch(n); shutil.copytree(d / "originals", INPUT, dirs_exist_ok=True); zipfile.ZipFile(d / "du_an.zip").extractall(WORK); (WORK / "reopened.txt").write_text(n); print("Đã mở lại, sửa bằng set rồi build như thường")
 
 # ---- Google Drive: chép vào thư mục của app Google Drive trên máy, app tự đẩy lên. Chỉ ghi sổ khi file đã có mã trên Drive
 def db(): return load(DB) if DB.exists() else dict(root=None, path=None, folders={}, files={})
 def todo(month=None):
-    b, now = db(), time.strftime("%Y-%m"); ms = [month] if month else sorted(m.name for m in LIB.glob("20??-??") if m.name < now)
-    return ms, [p for m in ms for k in (*UP, DRAFT) for p in real(LIB / m / k) if b["files"].get(str(p.relative_to(LIB)), {}).get("sig") != sig(p)]
+    """File còn phải đưa lên hoặc chưa so khớp với bản trên Drive."""
+    b = db(); ms = [month] if month else sorted(m.name for m in LIB.glob("20??-??"))
+    ok = lambda k, p: (v := b["files"].get(k, {})).get("ok") and v.get("sig") == sig(p)
+    return ms, [p for m in ms for k in (*UP, DRAFT, "source") for p in real(LIB / m / k) if not ok(str(p.relative_to(LIB)), p)]
 def gid(p):
     """Mã trên Drive của một file hoặc thư mục. None: chưa lên xong."""
     r = subprocess.run(["xattr", "-p", "com.google.drivefs.item-id#S", str(p)], capture_output=True, text=True, timeout=30); v = r.stdout.strip()
@@ -129,27 +147,112 @@ def mount(b):
             except subprocess.TimeoutExpired: raise SystemExit("App Google Drive không phản hồi. Nhờ người dùng mở app Google Drive, chờ một phút rồi chạy lại")
     raise SystemExit("KHÔNG THẤY thư mục TikTok trong app Google Drive. Nhờ người dùng mở app, kiểm tra đã đăng nhập, rồi chạy lại")
 
-def push(month):
-    b = db(); ms, fi = todo(month)
-    if not fi: return print("Không còn gì phải đưa lên Drive")
-    base = mount(b); bad = []
+def md5(p):
+    h = hashlib.md5()
+    with open(p, "rb") as f:
+        while c := f.read(1 << 22): h.update(c)
+    return h.hexdigest()
+JX = """ObjC.import("Foundation");function run(a){var u=$.NSURL.fileURLWithPath(a[1]),e=$();if(a[0]=="evict")return $.NSFileManager.defaultManager.evictUbiquitousItemAtURLError(u,e)?"1":"0";
+var v=$();u.getResourceValueForKeyError(v,"NSURLUbiquitousItemIsUploadedKey",e);return ObjC.unwrap(v)?"1":"0"}"""
+def jx(c, p): return subprocess.run(["osascript", "-l", "JavaScript", "-e", JX, c, str(p)], capture_output=True, text=True, timeout=60).stdout.strip() == "1"
+def evict(p):
+    """Bỏ bản chép tạm của app Google Drive trên máy, bản trên Drive còn nguyên. App từ chối khi file chưa lên xong."""
+    return wait(lambda: jx("evict", p) and p.stat().st_blocks == 0, 60)
+def month_dir(base, b, m): return next((x for x in base.iterdir() if x.is_dir() and gid(x) == b["folders"].get(m)), None)
+def room(n):
+    if shutil.disk_usage(LIB).free < n + 3e9: raise OSError(f"máy không đủ chỗ, cần trống {(n + 3e9) / 1e9:.1f} GB")
+def same_back(t, h, n):
+    """Bằng chứng file đã nằm trên Drive: bỏ bản tạm, tải ngược từ Drive về, so từng byte với bản gốc."""
+    if not evict(t): return False
+    room(n); ok = md5(t) == h; evict(t); return ok
+
+def fetch(name, to=None, video=False):
+    """Lấy file không còn trên máy từ Drive về đúng chỗ cũ, so với dấu đã ghi lúc đưa lên. Chỉ của một video."""
+    b = db(); n = Path(name).stem; base = None; c = 0
+    L = [(k, v) for k, v in b["files"].items() if f"/source/{n}/" in k or video and Path(k).stem == n]
+    L = [(k, v, (Path(to) / k.split("/", 2)[2] if to else LIB / k)) for k, v in L]; L = [x for x in L if not x[2].exists()]
+    if L: room(sum(v["size"] for _, v, _ in L))
+    if L: base = mount(b); D = {m: month_dir(base, b, m) for m in {v.get("same_as", k)[:7] for k, v, _ in L}}
+    def one(x):
+        k, v, t = x; w = v.get("same_as", k); d = D[w[:7]]
+        if not d or not (d / w[8:]).exists(): return f"Không thấy {w} trên Drive"
+        s = d / w[8:]; t.parent.mkdir(parents=True, exist_ok=True); q = t.with_name(t.name + ".part")
+        try: shutil.copyfile(s, q)
+        except OSError as e: q.unlink(missing_ok=True); return f"{w} chưa tải được về: {e}"
+        if q.stat().st_size != v["size"] or md5(q) != v["md5"]: q.unlink(); return f"{w} lấy về không giống bản gốc, chưa dùng"
+        ns = int(v["sig"].split("-")[1]); os.utime(q, ns=(ns, ns)); q.rename(t)
+    with ThreadPoolExecutor(5) as ex: bad = [e for e in ex.map(one, sorted(L, key=lambda x: -x[1]["size"])) if e]
+    for w in {v.get("same_as", k) for k, v, _ in L}: jx("evict", D[w[:7]] / w[8:])
+    if bad: raise SystemExit("\n".join(bad) + "\nChạy lại để lấy nốt")
+    c = len(L)
+    if c: print(f"Đã lấy {c} file từ Drive về, giống hệt bản gốc")
+
+LOCK = threading.RLock()
+def push(month=None):
+    """Đưa mọi thứ lên Drive (raw, file dựng, video, thumbnail, bản cũ), rồi tải ngược về so từng file. Chạy lại được, làm tiếp chỗ dở."""
+    b = db(); ms, fi = todo(month); bad = []
+    if not b["root"]: raise SystemExit("Chưa nối Google Drive, video chỉ cất trên máy")
+    if not fi: print("Không còn gì phải đưa lên Drive"); return True
+    base = mount(b); D = {}
     for m in ms:
-        ps = [p for p in fi if p.relative_to(LIB).parts[0] == m]
-        if not ps: continue
+        if not any(p.relative_to(LIB).parts[0] == m for p in fi): continue
         if m not in b["folders"]: bad.append(m); print(f"TẠO THƯ MỤC THÁNG: {m[5:]}/{m[:4]} | cha: {b['root']} | xong chạy: drive-month {m} <id>"); continue
-        d = wait(lambda: next((x for x in base.iterdir() if x.is_dir() and gid(x) == b["folders"][m]), None), 90)
-        if not d: bad.append(m); print(f"Chưa thấy thư mục tháng {m} trong app Google Drive, chờ vài phút rồi chạy lại"); continue
-        sent = []
-        for p in ps:
-            k = str(p.relative_to(LIB)); t = d / p.parent.name / p.name; t.parent.mkdir(exist_ok=True)
-            if t.exists() and k not in b["files"] and t.stat().st_size != p.stat().st_size: bad.append(k); print(f"BỎ QUA {k}: trên Drive đã có file khác trùng tên"); continue
-            if not t.exists() or k in b["files"]: shutil.copyfile(p, t)
-            sent.append((k, p, t))
-        for k, p, t in sent:
-            v = wait(lambda: gid(t), 60 + p.stat().st_size / 2e5)   # chịu được mạng chậm 200 KB mỗi giây
-            if v and t.stat().st_size == p.stat().st_size: b["files"][k] = dict(id=v, sig=sig(p), day=time.strftime("%Y-%m-%d")); save(DB, b); print(f"Đã lên: {k} ({p.stat().st_size} byte, mã {v})")
-            else: bad.append(k); print(f"CHƯA XONG: {k}, app đang tải, chạy lại sau")
-    print("Xong hết" if not bad else f"Còn {len(bad)} mục chưa xong")
+        D[m] = wait(lambda: month_dir(base, b, m), 90)
+        if not D[m]: bad.append(m); D.pop(m); print(f"Chưa thấy thư mục tháng {m} trong app Google Drive, chờ vài phút rồi chạy lại")
+    fi = [p for p in fi if p.relative_to(LIB).parts[0] in D]; key = lambda p: str(p.relative_to(LIB)); orig = lambda k: "/originals/" in k
+    def put(k, **v):
+        with LOCK: b["files"][k] = v; save(DB, b)
+    with ThreadPoolExecutor(4) as ex: H = dict(zip(fi, ex.map(md5, fi)))
+    first = {v["md5"]: k for k, v in b["files"].items() if orig(k) and v.get("ok") and not v.get("same_as")}; dup = []; up = []
+    for p in fi:
+        k, h = key(p), H[p]
+        if orig(k) and first.setdefault(h, k) != k: dup.append(p)   # raw trùng hệt: chỉ giữ một bản trên Drive
+        else: up.append(p)
+    def one(p):
+        k, h = key(p), H[p]; n = p.stat().st_size; sg = sig(p); t = D[k[:7]] / k[8:]; old = b["files"].get(k)
+        try:
+            t.parent.mkdir(parents=True, exist_ok=True)
+            if not (t.exists() and t.stat().st_size == n and same_back(t, h, n)):   # chưa có, hoặc có mà nội dung khác
+                if t.exists() and not old: raise OSError("trên Drive đã có file khác trùng tên, không đè")
+                room(n); shutil.copyfile(p, t); time.sleep(3)
+                if not wait(lambda: gid(t) and jx("uploaded", t), 120 + n / 1e5): raise OSError("app chưa tải xong, chạy lại sau")
+                if not any(same_back(t, h, n) for _ in range(2)): raise OSError("tải ngược về không khớp")
+            put(k, id=gid(t), sig=sg, size=n, md5=h, ok=True, day=time.strftime("%Y-%m-%d")); print(f"Đã lên và khớp: {k} ({n / 1e6:.1f} MB)", flush=True)
+        except (OSError, subprocess.SubprocessError) as e: bad.append(k); print(f"CHƯA XONG {k}: {e}", flush=True)
+    up.sort(key=lambda p: -p.stat().st_size)
+    with ThreadPoolExecutor(3) as ex: list(ex.map(one, up))
+    for p in dup:
+        k = key(p); s = b["files"].get(first[H[p]], {})
+        if s.get("ok"): put(k, **{**s, "sig": sig(p), "same_as": first[H[p]]})
+        else: bad.append(k)
+    if dup: print(f"{len(dup)} file raw trùng hệt video khác, dùng chung một bản trên Drive")
+    print("Xong hết" if not bad else f"Còn {len(bad)} mục chưa xong"); return not bad
+
+def free(do=False):
+    """Xoá file nặng trên máy (raw, video thành phẩm, bản cũ) của các video đã đủ và khớp trên Drive. Thiếu hay lệch một file thì giữ nguyên cả video đó. Giữ lại thumbnail, du_an.zip, noi-dung.txt, danh sách."""
+    b = db()
+    if not b["root"]: raise SystemExit("Chưa nối Google Drive, không xoá gì")
+    base = mount(b); tot = 0; _, miss = todo(); seen = {}
+    def there(k):
+        w = b["files"][k].get("same_as", k)
+        if w not in seen: d = month_dir(base, b, w[:7]); q = d / w[8:] if d else None; seen[w] = bool(q and q.exists() and gid(q) == b["files"][w]["id"] and q.stat().st_size == b["files"][w]["size"])
+        return seen[w]
+    for s in sorted(LIB.glob("20??-??/source/*")):
+        if not s.is_dir(): continue
+        n = s.name; M = s.parent.parent; al = real(s) + [p for k in (*UP, DRAFT) for p in real(M / k) if p.stem == n]; hv = [p for p in al if "originals" in p.relative_to(s.parent.parent).parts or p.suffix == ".mp4"]
+        if not hv: continue
+        if any(p in miss for p in al) or not all(there(str(p.relative_to(LIB))) for p in al): print(f"GIỮ LẠI {n}: chưa đủ hoặc chưa khớp trên Drive"); continue
+        z = sum(p.stat().st_size for p in hv); tot += z; print(f"{'Đã xoá trên máy' if do else 'Sẽ xoá'}: {n} | {sum('originals' in p.parts for p in hv)} file raw, {sum(p.suffix == '.mp4' and 'originals' not in p.parts for p in hv)} video | {z / 1e9:.2f} GB")
+        if do:
+            [p.unlink() for p in hv]; [q.unlink() for q in (s / "originals").rglob(".DS_Store")]
+            for q in sorted((s / "originals").rglob("*"), reverse=True) + [s / "originals"]:
+                if q.is_dir() and not any(q.iterdir()): q.rmdir()
+    print(f"Tổng {tot / 1e9:.1f} GB")
+
+def done():
+    """Chạy sau mỗi lần chốt: đưa hết lên Drive, so khớp, rồi xoá file nặng trên máy. Chỉ tự xoá khi người dùng đã duyệt lần đầu (drive-auto on)."""
+    push(); auto = db().get("auto_free"); free(bool(auto))
+    if not auto: print("Chưa xoá gì: chờ người dùng duyệt danh sách, rồi chạy drive-auto on")
 
 if __name__ == "__main__":
     a = sys.argv[1:]; c = a[0] if a else ""; b = db(); LIB.mkdir(exist_ok=True)
@@ -160,9 +263,13 @@ if __name__ == "__main__":
         b.update(root=m[1], path=a[2]); save(DB, b); print("Đã ghi:", mount(b))
     elif c == "draft": draft(a[1])
     elif c == "drive-push": push(a[a.index("--month") + 1] if "--month" in a else None)
+    elif c == "drive-done": done()
+    elif c == "drive-free": free()
+    elif c == "drive-auto": b["auto_free"] = a[1] == "on"; save(DB, b); print("Tự xoá trên máy sau khi khớp:", "bật" if b["auto_free"] else "tắt")
     elif c == "drive-month":
         if not re.fullmatch(r"20\d\d-\d\d", a[1]): raise SystemExit("Tháng viết dạng 2027-01")
         b["folders"][a[1]] = a[2]; save(DB, b); print("ok")
+    elif c == "drive-fetch": x = [q for q in a[2:] if q != "--video"]; fetch(a[1], x[0] if x else None, "--video" in a)
     elif c == "drive-status":
         print("Drive:", b["path"] if b["root"] else "chưa có link")
         for m in sorted(LIB.glob("20??-??")): n = len(todo(m.name)[1]); print(f"{m.name}: " + (f"còn {n} file chưa lên Drive" if n else "đã đủ trên Drive"))

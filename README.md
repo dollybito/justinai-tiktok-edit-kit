@@ -19,7 +19,15 @@ Claude tự làm hết. Lần đầu tải khoảng 3 GB và mất 10 đến 30 
 
 Video xong nằm trong `output_final/`, chia theo tháng.
 
-## Mới (24/12/2026)
+Muốn lưu lên Google Drive cho nhẹ máy (chỉ Mac): nói **"nối Google Drive giúp tôi"**. Từ đó mỗi lần chốt, Claude đưa hết lên Drive, so từng file; bạn cho phép thì mới xoá file nặng trên máy.
+
+## Mới (25/12/2026)
+- **Vùng an toàn**: có số đo chỗ giao diện TikTok che; cảnh toàn màn hình dời xuống dưới thanh menu; lúc dựng tự báo khi chữ rơi vào chỗ bị che. Xem `skills/tiktok-edit/references/vung_an_toan.md`.
+- **Màn hình demo**: một cách làm chung cho mọi demo. Không đóng khung, phần hở lấy đúng màu màn hình đang quay, dải bước nằm ngay dưới.
+- **Chốt video**: có thể tự đưa hết lên Google Drive, so khớp từng file, rồi mới xoá file nặng trên máy. Sửa video cũ thì tự lấy về. Tuỳ chọn, chỉ Mac.
+- Sửa lại video đã chốt thì bản trước tự chuyển vào `drafts`.
+
+## Đã có từ 24/12/2026
 - Art direction vẽ tay cho mọi minh hoạ: mỗi câu một hình riêng, vẽ bằng mẫu `draw`.
 - 13 nhân vật mới, đa dạng tuổi, dáng, tóc, da, nghề (xem `skills/tiktok-edit/references/characters.jpg`).
 - Không lặp hình giữa các video: có sổ hình đã dùng, lúc dựng báo `LẶP HÌNH` nếu cảnh giống video trước.

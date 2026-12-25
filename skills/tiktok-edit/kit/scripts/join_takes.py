@@ -106,9 +106,9 @@ def morph(A, B, u):
 
 ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "13", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
 def video(k, J):
-    """Một clip: giữ đúng các khúc trong cuts, đúng màu lúc quay (không cân lại màu, Justin 23/12/2026)."""
-    n, a, b = J["clips"][k]; C = J["cuts"][k]; V = {0: "", 1: "transpose=1,", 2: "transpose=2,"}[J.get("rotate", 0)]; out = T / f"part_{k}.mp4"; w, h = 1080, 1920; F = 25
-    rd_ = subprocess.Popen([FFMPEG, "-v", "fatal", "-ss", f"{a:.3f}", "-t", f"{b - a + .3:.3f}", "-i", str(SRC / n), "-an", "-vf", f"{V}scale={w}:{h}:in_color_matrix=bt709,fps={F}", "-pix_fmt", "bgr24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+    """Một clip: giữ đúng các khúc trong cuts. Mặc định đúng màu lúc quay; pick.json có "grade": {"file": gamma} thì chỉnh sáng nhẹ cho các lần quay đều nhau (Justin 24/12/2026: chỉnh nhẹ, không quá tối, không quá sáng)."""
+    n, a, b = J["clips"][k]; C = J["cuts"][k]; V = {0: "", 1: "transpose=1,", 2: "transpose=2,"}[J.get("rotate", 0)]; out = T / f"part_{k}.mp4"; w, h = 1080, 1920; F = 25; gm = J.get("grade", {}).get(n); gr = f",lutrgb=r='255*pow(val/255,1/{gm})':g='255*pow(val/255,1/{gm})':b='255*pow(val/255,1/{gm})',hue=s=1.05" if gm else ""
+    rd_ = subprocess.Popen([FFMPEG, "-v", "fatal", "-ss", f"{a:.3f}", "-t", f"{b - a + .3:.3f}", "-i", str(SRC / n), "-an", "-vf", f"{V}scale={w}:{h}:in_color_matrix=bt709,fps={F}{gr}", "-pix_fmt", "bgr24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
     wr = subprocess.Popen([FFMPEG, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(F), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", *ENC, str(out)], stdin=subprocess.PIPE)
     R_ = [(round((x - a) * F), round((y - a) * F)) for x, y in C]; buf = []; i = 0; N = 2; total = 0; last = None   # N khung mỗi bên chỗ cắt được vẽ lại
     def flush(L):

@@ -10,7 +10,7 @@ Thư mục này chỉ dùng để edit video TikTok dọc 9:16 cho kênh JustinA
 ## Thư mục
 - `input_raw/`: video quay mặt, file lời đọc, màn hình Cap (nếu có), `links.txt` (nếu có). Không sửa, không xoá file ở đây.
 - `input_raw/source/`: hình và clip người dùng tự chuẩn bị. `input_raw/thumbnail/`: ảnh muốn dùng cho thumbnail (nếu có).
-- `output_final/`: nơi duy nhất chứa video thành phẩm. Nằm ngay ngoài: **một** video đang làm và thumbnail của nó, là bản đã tự kiểm tra kỹ và đạt. Đã chốt thì vào thư mục tháng: `<năm-tháng>/videos/`, `<năm-tháng>/thumbnails/` (cùng tên `<ngày>_ten-video`), còn `<năm-tháng>/source/` giữ video gốc và file dựng. `<năm-tháng>/drafts/` giữ bản cũ đã có bản mới thay. Không tự xoá. Bản thử chưa đạt không đưa vào đây, không lưu, không gửi người dùng.
+- `output_final/`: nơi duy nhất chứa video thành phẩm. Nằm ngay ngoài: **một** video đang làm và thumbnail của nó, là bản đã tự kiểm tra kỹ và đạt. Đã chốt thì vào thư mục tháng: `<năm-tháng>/videos/`, `<năm-tháng>/thumbnails/` (cùng tên `<ngày>_ten-video`), còn `<năm-tháng>/source/` giữ video gốc và file dựng. `<năm-tháng>/drafts/` giữ bản cũ đã có bản mới thay. Không tự xoá, trừ quy trình Google Drive trong mục Lưu trữ của Skill khi người dùng đã cho phép. Bản thử chưa đạt không đưa vào đây, không lưu, không gửi người dùng.
 - `assets/brand_kit/`: màu, font, logo JustinAI. `assets/motion_refs/`: video mẫu để học. `assets/motion_templates/`: kho hiệu ứng đã dựng. `assets/thumbnail_refs/`, `assets/thumbnail_templates/`: ảnh mẫu và mẫu thumbnail.
 - Thư mục mới luôn đặt tên tiếng Anh.
 - `workspace/`, `scripts/`, `.venv/`, `.tools/`: phần máy dùng.

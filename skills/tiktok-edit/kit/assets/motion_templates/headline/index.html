@@ -15,7 +15,7 @@
 <script>
 const {V,D,$,$$}=KIT;
 if(V.light) $("#root").classList.add("light");
-$("#box").style.top=(V.y??230)+"px"; if((V.align??"left")==="center") $("#box").classList.add("center");
+$("#box").style.top=(V.y??290)+"px"; if((V.align??"left")==="center") $("#box").classList.add("center");
 $("#t").innerHTML=KIT.lines(V.title);
 if(Math.max(...String(V.title).split("|").map(s=>s.replace(/\*/g,"").trim().length))>13) $("#t").classList.add("long");
 V.kicker?$("#kick").innerHTML=KIT.rich(V.kicker):$("#kick").remove();

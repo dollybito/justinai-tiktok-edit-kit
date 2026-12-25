@@ -22,7 +22,12 @@ def scenes(P):
         else: out.append([at, dur, [(at, dur, k, o)]])
         end = max(end, at + dur)
     if P.total - end > .8: out.append([end, P.total - end, []])
-    return out
+    res = []   # phần demo màn hình chung một dải bước: mỗi khúc màn hình là một khung riêng
+    for s in out:
+        G = [g for g in P.seg if g.get("view") == "screenfull" and s[0] - .1 <= g["f0"] / FPS < s[0] + s[1] - .1]
+        if len(G) < 2: res.append(s); continue
+        for g in G: a, n = g["f0"] / FPS, g["n"] / FPS; res.append([a, n, [q for q in s[2] if q[0] < a + n - .1 and q[0] + q[1] > a + .1]])
+    return res
 
 def shot(P, s):
     at, dur, L = s; o0 = L[0][3] if L else {}; t = min(P.total - .05, at + (o0.get("board") or min(dur * .9, max(dur - .5, dur * .6)))); f = min(P.n - 1, round(t * FPS))

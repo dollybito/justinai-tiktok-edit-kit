@@ -6,6 +6,7 @@
 import argparse, re, sys, time
 import cv2, numpy as np
 from common import *
+import zones
 from media import scene_at, voice_path
 import captions, reframe, sfx, source, transitions
 import compose as cp
@@ -26,15 +27,16 @@ def person_fit(P, tk, iw, ih, t):
 BAND = None if os.environ.get("PERSON") == "big" else (1280, 640)   # y, cao: đúng 1/3 video (Justin 24/12/2026 tối, trước đó là 1450, 470)
 if BAND: HEAD_TOP, CHIN = BAND[0] + 41, 456
 SLIDE = .6   # giây dải người trượt lên, xuống
-# Hình vẽ vẫn vẽ trong vùng y 208 đến 1268. Lúc dựng tự thu và dời lên để tiêu đề bắt đầu ở y 130: cảnh có mặt thu còn 92,6%, cảnh toàn màn hình giữ cỡ. (tỉ lệ, dời ngang, dời dọc)
-LAY = {"cutout": (.926, 40, -63), "card": (1, 0, -78)} if BAND else {}
+# Hình vẽ luôn vẽ trong khung chuẩn y 208 đến 1268. Lúc dựng tự thu và dời vào vùng không bị giao diện TikTok che: số lấy từ zones.py (Justin 24/12/2026)
+LAY = zones.LAY if BAND else {}
 def lay(P, o, at):
     """Phép dời của lớp phủ theo kiểu cảnh nó nằm trên."""
-    if o["template"] not in ("draw", "series_title", "headline", "illus", "scene"): return None
-    f = round(at * FPS) + 1; return LAY.get(next((g.get("view", "face") for g in P.seg if g["f0"] <= f < g["f0"] + g["n"]), None))
+    f = round(at * FPS) + 1; v = next((g.get("view", "face") for g in P.seg if g["f0"] <= f < g["f0"] + g["n"]), None)
+    if o["template"] == "step_band": return (1, 0, zones.BAND_DEMO - o.get("vars", {}).get("y", 700)) if BAND and v == "screenfull" else None   # dải bước chạy hết bề ngang, chỉ dời theo đáy màn hình demo
+    return LAY.get(v) if o["template"] in ("draw", "series_title", "headline", "illus", "scene") else None
 PANEL = (24, 290, 1032, 970)
 SC_FY = 1010   # tâm mặt khi view = screencard: người đứng dưới thẻ màn hình và dải bước
-SF_H = 1140                                        # view = screenfull: màn hình demo tràn bề ngang y 0 đến 1140, không có người, dải bước nằm ngay dưới (Justin 22/12/2026)                       # khung màn hình khi view = screen
+SF_H = zones.DEMO_H   # view = screenfull: màn hình demo cao 1140, thu và dời theo zones.DEMO, không có người, dải bước nằm ngay dưới (Justin 22 và 24/12/2026)
 SPLIT_S, SPLIT_F = (0, 285, W, 700), (0, 985, W, 935)   # view = split: màn hình trên, mặt dưới
 
 captions_norm = lambda t: re.sub(r"[^\w%]", "", __import__("unicodedata").normalize("NFC", t).lower())
@@ -152,12 +154,20 @@ def zoom_at(g, i):
     if m == "push": return z * (1 + .06 * i / max(1, g["n"]))
     return z
 
+def demo_frame(c, p, prev=None):
+    """Đặt màn hình demo vào vùng an toàn. Phần hở phía trên và hai bên lấy đúng màu mép màn hình đang quay: trang trắng thì trắng, trang tối thì tối (Justin 24/12/2026)."""
+    k, a, b = zones.DEMO; q = cv2.resize(p, (round(W * k), round(SF_H * k)), interpolation=cv2.INTER_AREA); h, w = q.shape[:2]
+    col = np.median(q[2:10].reshape(-1, 3), 0)   # màu chiếm nhiều nhất ở mép trên
+    if prev is not None and np.abs(col - prev).max() < 6: col = prev   # nhiễu nén nhỏ thì giữ nguyên, không để nền nhấp nháy
+    c[:b] = col; c[b:b + h, :a] = np.median(q[:, 1:5], 1)[:, None]; c[b:b + h, a + w:] = np.median(q[:, -5:-1], 1)[:, None]; c[b:b + h, a:a + w] = q
+    return col
+
 def segment_frames(P, g, logo, only=None, behind=()):
     v = g.get("view", "face"); n = g["n"]; R = {}; sp = P.sp
     cut = v in ("cutout", "screencard")   # người đã tách nền, đặt trên nền thương hiệu
     if v in ("face", "split", "cutout", "screencard"): R["face"] = src_info(P, g, "face")
     if v in ("screen", "split"): R["screen"] = src_info(P, g, "screen")
-    if v in ("broll", "screencard", "screenfull"): R["broll"] = (dict(file=g["broll"]), g.get("broll_start", 0))
+    if v in ("broll", "screencard", "screenfull"): R["broll"] = (dict(file=g["broll"]), g.get("broll_start", 0)) if g.get("broll") else src_info(P, g, "screen")   # demo không ghi broll thì lấy màn hình Cap
     need = 1080 * max(1, g.get("zoom", 1)); rd = {}; rd_ = {}
     for k, (o, t) in R.items():
         if source.is_image(o["file"]): rd[k] = Still(absp(o["file"]), need)
@@ -175,7 +185,8 @@ def segment_frames(P, g, logo, only=None, behind=()):
         c = np.empty((H, W, 3), np.uint8); c[:] = bgc if cut or v in ("card", "screenfull") else BG; z = zoom_at(g, i)
         if v == "screenfull":   # khung tĩnh theo keys, không trôi; chỉ phóng vừa đủ để chữ đọc được
             cx_, cy_, z_ = cp.card_state(g.get("keys", [[0, .5, .5, 1]]), i / FPS); p = np.empty((SF_H, W, 3), np.uint8)
-            place(p, fr["broll"], (0, 0, W, SF_H), cx_, cy_, z_); c[:SF_H] = p; yield c; continue
+            place(p, fr["broll"], (0, 0, W, SF_H), cx_, cy_, z_)
+            rd_["edge"] = demo_frame(c, p, rd_.get("edge")); yield c; continue
         if cut:
             for L in behind:
                 im = L.frame(g["f0"] + i)
@@ -262,6 +273,11 @@ def voice(P):
             if not (i and joined(P.seg[i - 1], g)): s[:k] *= np.linspace(0, 1, k)
             if not (i + 1 < len(P.seg) and joined(g, P.seg[i + 1])): s[-k:] *= np.linspace(1, 0, k)
         o = round(g["f0"] * SPF * sp); x[o:o + len(s)] = s
+    for t in P.p.get("declick", []):   # gai tiếng "bụp" rất ngắn: giây trong video gốc, tự tìm đỉnh quanh đó rồi nối mượt 3 phần nghìn giây
+        g = next((g for g in P.seg if g["start"] <= t < g["end"]), None)
+        if g:
+            c = round(g["f0"] * SPF * sp + (t - g["start"]) * SR); h = SR // 40; d = np.abs(np.diff(x[c - h:c + h], 2, prepend=0, append=0)); d[:4] = d[-4:] = 0; m = c - h + int(d.argmax()); r = SR // 650
+            q = x[m - r:m + r + 1].copy(); x[m - r:m + r + 1] = q + (np.linspace(q[0], q[-1], len(q)) - q) * np.clip(np.hanning(len(q)) * 3, 0, 1)
     import soundfile as sf
     raw, out = WORK / "voice_raw.wav", WORK / "voice.wav"; sf.write(raw, x, SR)
     if P.p.get("isolate", True): raw = isolate(raw, x)   # bớt vang phòng (Justin 22/12/2026); video ghép từ join_takes.py đã tách vang sẵn thì "isolate": false
@@ -303,6 +319,7 @@ def timing(P, o):
 def prepare(P, engine="auto"):
     """Render lớp phủ, phụ đề và danh sách cue âm thanh."""
     ovs, ev, warn = [], [], []; P.trans = []; P.behind = []
+    if old := [g["i"] + 1 for g in P.seg if g.get("view") in ("screen", "split", "screencard")]: warn.append(f"đoạn {old}: demo kiểu cũ, đổi view sang screenfull để cả màn hình nằm trong vùng an toàn (Justin 24/12/2026)")
     for g in P.seg:
         if g.get("view") == "broll":
             if not absp(g["broll"]).exists(): raise SystemExit(f"Đoạn {g['i'] + 1}: không thấy file {g['broll']}")

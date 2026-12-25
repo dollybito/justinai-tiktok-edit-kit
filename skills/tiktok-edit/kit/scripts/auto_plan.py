@@ -66,7 +66,7 @@ def main(a):
         if not face and not scr:   # chỉ có lời đọc: chạy source lần lượt, Claude sắp lại cho khớp nội dung
             if SRC: g.update(view="broll", broll=SRC[n_src % len(SRC)]["file"], zoom=1.0, move="push"); n_src += 1
             else: g.update(view="card", zoom=1.0)
-        elif want: g["view"] = "split" if face and run_scr == 1 else "screen"; run_scr += 1; g["zoom"] = 1.0
+        elif want: g["view"] = "screenfull"; run_scr += 1; g["zoom"] = 1.0
         else:
             g["view"] = "face"; run_scr = 0
             # đóng mở bằng cận cảnh, giữa thì xen rộng và cận để mỗi nhát cắt đều có chủ ý
@@ -74,7 +74,7 @@ def main(a):
         g["text"] = " ".join(w["w"] for w in g.pop("_w"))
     if SRC: print(f"Có {len(SRC)} source người dùng tự chuẩn bị, chạy scripts/source.py để xem rồi đặt vào đúng câu")
     for g, nx in zip(segs, segs[1:]):   # mẩu dưới 1 giây thì đi cùng khung hình với đoạn sau
-        if g["end"] - g["start"] < 1 and has(g, nx["view"] if nx["view"] != "split" else "screen") and nx["view"] in ("face", "screen", "split"): g.update(view=nx["view"], zoom=nx["zoom"], move="cut")
+        if g["end"] - g["start"] < 1 and has(g, "face" if nx["view"] == "face" else "screen") and nx["view"] in ("face", "screenfull"): g.update(view=nx["view"], zoom=nx["zoom"], move="cut")
     gl = {x.strip().lower() for x in (KIT / "glossary.txt").read_text().replace("\n", ",").split(",") if x.strip()}
     txt = " ".join(g["text"] for g in segs).lower()
     keys = sorted({k for k in gl if len(k) > 1 and re.search(rf"(?<!\w){re.escape(k)}(?!\w)", txt)}) + re.findall(r"\d+(?:[.,]\d+)? ?(?:%|phút|giờ|tiếng|triệu|bước|lần)", txt)

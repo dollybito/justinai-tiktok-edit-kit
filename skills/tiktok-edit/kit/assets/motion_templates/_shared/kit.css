@@ -4,7 +4,7 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:transparent}
 #root{position:relative;width:1080px;height:1920px;overflow:hidden;color:var(--c-white);font-family:var(--f-body);letter-spacing:-.02em;-webkit-font-smoothing:antialiased}
 .full-bg{position:absolute;inset:0;background:var(--c-bg)}
 /* .zone = vùng an toàn TikTok */
-.zone{position:absolute;left:72px;top:192px;width:846px;height:1248px;display:flex;flex-direction:column;justify-content:flex-end}
+.zone{position:absolute;left:72px;top:270px;width:846px;height:1170px;display:flex;flex-direction:column;justify-content:flex-end}
 .is-full .zone{justify-content:center}
 .card{position:relative;background:var(--c-bg);padding:52px 48px;width:100%}
 .is-full .card{padding:0;background:transparent}
