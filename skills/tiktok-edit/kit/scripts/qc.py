@@ -86,6 +86,7 @@ for g in pipe(["-f", "lavfi", "-i", f"color=black:s={W}x{H}:r=6:d={dv:.3f}", "-v
     if len(ys): bb = [min(bb[0], xs.min() * 2), min(bb[1], ys.min() * 2), max(bb[2], xs.max() * 2), max(bb[3], ys.max() * 2)]
 ck("Phụ đề trong vùng an toàn", bb[0] >= SAFE["x0"] and bb[1] >= SAFE["y0"] and bb[2] <= SAFE["x1"] and bb[3] <= SAFE["y1"], f"x {bb[0]}-{bb[2]} (cho phép {SAFE['x0']}-{SAFE['x1']}), y {bb[1]}-{bb[3]} (cho phép {SAFE['y0']}-{SAFE['y1']})")
 un = [(o["template"], o["unsafe"][0]["text"]) for o in B["overlays"] if o["unsafe"]]; ck("Thẻ và chữ động trong vùng an toàn", not un, "; ".join(f"{a}: {b}" for a, b in un) or f"{len(B['overlays'])} thẻ")
+jt = B.get("limbs", []); ck("Tay chân nhân vật đúng khớp", not jt, "; ".join(jt[:4]))
 # Bố cục như thiết kế web: lớp chữ và hình không chồng nhau, không dí sát nhau, đồ hoạ chừa khoảng thở phía trên đầu (Justin 22/12/2026)
 HEAD_TOP = 1152;   # mép trên phụ đề cảnh có mặt: đồ hoạ dừng ở y 1111, dải người nói ở y 1280
 GAP_HEAD, GAP_ITEM = 40, 32 # GAP_HEAD, GAP_ITEM = 48, 32

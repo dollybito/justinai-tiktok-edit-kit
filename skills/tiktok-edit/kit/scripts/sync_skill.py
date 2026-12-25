@@ -3,7 +3,7 @@ Chạy sau mỗi lần sửa script hoặc thêm template, để Skill dựng l�
 import shutil
 from common import *
 S = Path(os.environ.get("TIKTOK_SKILL_DIR", Path.home() / ".claude/skills/tiktok-edit")); K = S / "kit"; n = 0; S2 = S.parent / "tiktok-thumbnail"   # thumbnail là Skill riêng
-for d in ("scripts", "assets/brand_kit", "assets/motion_templates", "assets/thumbnail_templates", "assets/models", "assets/luts", "assets/backgrounds"):
+for d in ("scripts", "assets/brand_kit", "assets/motion_templates", "assets/thumbnail_templates", "assets/models", "assets/luts", "assets/backgrounds", "assets/sfx_action"):
     for f in (ROOT / d).rglob("*"):
         if f.is_file() and "__pycache__" not in f.parts and f.name != ".DS_Store" and "_ref" not in f.name:
             t = (S2 / "kit" if "thumbnail" in str(f.relative_to(ROOT)) else K) / f.relative_to(ROOT)

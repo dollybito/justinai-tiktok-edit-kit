@@ -7,7 +7,7 @@ Dùng Hyperframes; nếu lỗi thì tự chuyển sang Playwright + FFmpeg.
 import argparse, hashlib, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 from common import *
-import zones
+import zones, joints
 
 HF = ROOT / ".tools/hyperframes/node_modules/.bin" / ("hyperframes.cmd" if os.name == "nt" else "hyperframes")
 
@@ -31,7 +31,7 @@ def stage(name, vars_, dur):
     if not (src / "index.html").exists():
         raise SystemExit(f"Không có template '{name}'. Hiện có: {', '.join(list_templates())}")
     dur = round(dur * FPS) / FPS
-    if "draw" in vars_: vars_ = dict(vars_, code=absp(vars_["draw"]).read_text())   # hình vẽ riêng của cảnh: đổi nét vẽ thì render lại
+    if "draw" in vars_: vars_ = dict(vars_, draw=str(vars_["draw"]), code=Path(absp(vars_["draw"])).read_text())   # hình vẽ riêng của cảnh: đổi nét vẽ thì render lại
     h = hashlib.sha1()
     for f in sorted([*src.rglob("*"), *(TPL / "_shared").rglob("*"), KIT / "brand.json"]):
         if f.is_file(): h.update(f.read_bytes())
@@ -120,6 +120,7 @@ def render(name, vars_, dur, out=None, engine="auto"):
     out = Path(out) if out else d / "out.mov"
     out.parent.mkdir(parents=True, exist_ok=True)
     cues, bad, box = inspect(d, dur)
+    limbs = joints.check(_page(), dur) if name == "draw" else []   # tay chân nhân vật (Justin 25/12/2026)
     used = "cache"
     if not (out.exists() and out.parent == d):
         used = "hyperframes"
@@ -130,7 +131,7 @@ def render(name, vars_, dur, out=None, engine="auto"):
             if engine == "hyperframes": raise SystemExit(f"Hyperframes lỗi: {e}")
             if engine == "auto": print(f"  Hyperframes không chạy được, dùng Playwright. Lý do: {str(e)[-300:]}")
             used = "playwright"; render_pw(d, dur, out)
-    return dict(file=str(out), dur=dur, cues=cues, unsafe=bad, engine=used, box=box)
+    return dict(file=str(out), dur=dur, cues=cues, unsafe=bad, engine=used, box=box, joints=limbs)
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

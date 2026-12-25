@@ -85,7 +85,7 @@ def edit(a):
 def board(a):
     """Bảng hình để người dùng duyệt. Chưa dựng video."""
     for l in sh("storyboard.py"):
-        if "NGOÀI VÙNG" in l or "Bảng hình" in l: print(l)
+        if any(x in l for x in ("NGOÀI VÙNG", "TAY CHÂN", "THIẾU", "Bảng hình")): print(l)
     for k, r, n, v in __import__("archive").reused(): print(f"LẶP HÌNH  cảnh {k} giống {r}% cảnh {n} của video {v}: nghĩ hình mới")
 
 TRY = WORK / "ban_thu.mp4"; DONE = WORK / "delivered"   # bản thử luôn ghi đè; delivered chỉ giữ kịch bản (vài KB) của các bản đã đưa người dùng

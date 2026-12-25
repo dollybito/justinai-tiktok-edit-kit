@@ -3,7 +3,7 @@
 import sys, io
 import cv2, numpy as np
 from common import *
-import zones
+import zones, joints
 import build as B, compose as cp, render_template as rt
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if x.isdigit()]; P = B.Plan(load(WORK / "plan.json")); N = 5; R = []
@@ -13,6 +13,7 @@ if __name__ == "__main__":
         if "times_word" in o: v["times"] = [round(max(0, P.out(P.words[P.ref(x)]["s"]) - at), 2) for x in o["times_word"]]
         if q := B.lay(P, o, at): v["lay"] = q
         d, dur = rt.stage(o["template"], v, dur); _, bad, _ = rt.inspect(d, dur); pg = rt._page(); row = []
+        if o["template"] == "draw": joints.report(f"cảnh {j}", joints.check(pg, dur))
         for k in range(N):
             t = [.12, .32, .55, .78, .97][k] * (dur - (0 if v.get("card") else .42)); pg.evaluate("t=>{window.__timelines.root.seek(t)}", t)
             im = cv2.imdecode(np.frombuffer(pg.screenshot(omit_background=True, type="png"), np.uint8), cv2.IMREAD_UNCHANGED); c = cp.bg_image("grid").copy()

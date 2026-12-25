@@ -12,6 +12,11 @@ MAXLEN = dict(whoosh=.7, transition=.7, pop=.5, click=.3, tick=.25, impact=1.1, 
 PRIO = dict(reveal=6, build_up=5, appear=4, success=4, scene_cut=3, click=3, typing=3, error_or_tech=3, movement=2, hover_or_small_ui=1)
 VN = dict(whoosh="vút", transition="chuyển cảnh", pop="pop", ding="ding", click="click", tick="tick", impact="nhấn mạnh", riser="dâng lên", typing="gõ phím", glitch="nhiễu", **{"ui-blip": "bíp nhẹ"})
 
+# Tiếng đúng với hành động (bước chân, giấy, đồ rơi...), CC0, Justin 25/12/2026. Gọi thẳng tên loại: cue(t,"book_drop"). Danh sách: python scripts/sfx.py
+ADIR = ROOT / "assets/sfx_action"; ACT = load(ADIR / "manifest.json") if (ADIR / "manifest.json").exists() else {}
+for _n, _v in ACT.items(): LEVEL[_n], MAXLEN[_n], VN[_n] = _v["db"], _v["len"], _v["vn"]
+def path(f): return ADIR / f[7:] if f.startswith("action/") else LIB / f
+
 def manifest():
     if not LIB: raise SystemExit("Chưa có kho âm thanh. Chạy: npx skills add Barty-Bart/motion-graphics --skill sound-effects -g -a claude-code -y --copy")
     m = load(LIB / "manifest.json")
@@ -19,9 +24,14 @@ def manifest():
     info = {b["file"]: b for b in m["bundled"]}
     info.update({k["file"]: dict(k, attribution=k["credit"], duration_s=0) for k in m["default_kit"] if k.get("file")})
     info = {f: v for f, v in info.items() if v["license"].startswith("CC0")}   # chỉ dùng CC0
+    for n, v in ACT.items():
+        m["category_map"][n] = n
+        for f in v["files"]: info["action/" + f] = dict(file="action/" + f, category=n, license="CC0", duration_s=v["len"])
     return m, kit, info
 
 def options(cat, m, kit, info):
+    if cat in ACT:   # đổi được sang tiếng khác cùng nhóm
+        L = ["action/" + f for f in ACT[cat]["files"]]; return L + ["action/" + f for n, v in ACT.items() if n != cat and v["group"] == ACT[cat]["group"] for f in v["files"]]
     cats = m["alt_categories"].get(cat, [cat])
     L = [kit[c] for c in cats if c in kit] + sorted((f for f, v in info.items() if v["category"] in cats and f not in kit.values()), key=lambda f: info[f].get("duration_s") or 9)
     return list(dict.fromkeys(L))
@@ -29,26 +39,29 @@ def options(cat, m, kit, info):
 _c = {}
 def clip(f):
     if f not in _c:
-        x = read_audio(LIB / f); p = np.abs(x).max() or 1; _c[f] = x / p
+        x = read_audio(path(f)); p = np.abs(x).max() or 1; _c[f] = x / p
     return _c[f]
 def onset(x, th):
     return int(np.argmax(np.abs(x) > th))
 
+def prio(k): return PRIO.get(k, 4.5 if k in ACT and ACT[k]["group"] in ("va", "than", "giay", "tay") else 3.5 if k in ACT else 0)
 def choose(events, swaps):
     """Bỏ cue chồng nhau, gán âm thanh, áp dụng lựa chọn đổi tiếng của người dùng."""
     m, kit, info = manifest(); ev = []
-    for e in sorted(events, key=lambda e: (e["t"], -PRIO.get(e["type"], 0))):
-        if ev and e["t"] - ev[-1]["t"] < .12:
-            if PRIO.get(e["type"], 0) > PRIO.get(ev[-1]["type"], 0): ev[-1] = e
+    for e in sorted(events, key=lambda e: (e["t"], -prio(e["type"]))):
+        if ev and e["t"] - ev[-1]["t"] < .12 and not (e["type"] != ev[-1]["type"] and e["type"] in ACT and ev[-1]["type"] in ACT and e["t"] - ev[-1]["t"] >= .06):
+            if prio(e["type"]) > prio(ev[-1]["type"]): ev[-1] = e
             continue
         ev.append(dict(e))
     seen = {}
     for e in ev:
+        if e["type"] not in m["category_map"]: raise SystemExit(f"Không có loại tiếng '{e['type']}' (cảnh {e.get('desc', '')}). Xem danh sách: scripts/sfx.py")
         cat = m["category_map"][e["type"]]; opt = options(cat, m, kit, info)
         own = [f for f in opt if f == kit.get(cat) or (info[f]["category"] == cat and .05 < (info[f].get("duration_s") or 9) < 1.2)] or opt
         k = seen.get(cat, 0); seen[cat] = k + 1
         # lần đầu dùng tiếng mặc định, lặp lại thì xen 1 tiếng khác cùng loại cho đỡ máy móc
         f = own[0] if k % 3 != 2 or len(own) < 2 else own[1]
+        if cat in ACT: f = "action/" + ACT[cat]["files"][k % len(ACT[cat]["files"])]   # bước chân, giấy: xoay vòng các bản thu cho tự nhiên
         s = swaps.get(e["id"])
         if s == "none": f = None
         elif s:
@@ -79,7 +92,7 @@ def mix(ev, n):
 def report(ev, info, video):
     d = WORK / "sfx_preview"; shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
     used = {f for e in ev for f in [e["file"], *e["options"]] if f}
-    for f in used: (d / f).parent.mkdir(exist_ok=True); shutil.copy(LIB / f, d / f)
+    for f in used: (d / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(path(f), d / f)
     q = lambda s: html.escape(str(s), quote=True); rows = []
     for i, e in enumerate(ev, 1):
         o = "".join(f'<option value="{q(f)}"{" selected" if f == e["file"] else ""}>{q(VN.get(info[f]["category"], ""))} · {q(Path(f).stem)}</option>' for f in e["options"])
@@ -96,3 +109,6 @@ button{{font:inherit;font-weight:500;background:{COL["lime"]};color:{COL["bg"]};
 <script>let h;const v=document.getElementById('v'),out=document.getElementById('out');function ctx(t){{clearTimeout(h);v.currentTime=Math.max(0,t-.7);v.play();h=setTimeout(()=>v.pause(),2000)}}
 function one(b){{const f=b.previousElementSibling.value;if(f!=='none')new Audio('sfx_preview/'+f).play()}}
 function ch(){{const L=[];document.querySelectorAll('tr[data-id]').forEach(r=>{{const f=r.querySelector('select').value,c=f!==r.dataset.old;r.classList.toggle('changed',c);if(c)L.push(`- ${{r.dataset.id}} (giây ${{r.dataset.t}}): ${{f}}`)}});out.value=L.length?'Đổi SFX cho bản nháp TikTok:\\n'+L.join('\\n'):'Chưa đổi tiếng nào.'}}</script></html>''')
+
+if __name__ == "__main__":   # danh sách tiếng theo hành động
+    for n, v in ACT.items(): print(f"{n:16} {v['vn']}" + (f" ({len(v['files'])} bản thu)" if len(v["files"]) > 1 else ""))

@@ -1,0 +1,112 @@
+Tiếng động theo hành động. Tất cả là Creative Commons Zero (CC0 1.0): dùng tự do, không cần ghi nguồn. Thu bởi người dùng Freesound, đã cắt ngắn và cân âm lượng.
+Giấy phép từng file đã được đối chiếu trên trang Freesound ngày 25/12/2026.
+
+file | tên gốc | người thu | trang
+step_wood/1.ogg | Footsteps on Wood | gmarchisio | https://freesound.org/s/168258/
+step_wood/2.ogg | WoodType_1_Footstep_Sneakers.wav | monte32 | https://freesound.org/s/405114/
+step_stone/1.ogg | concrete footstep 1 | Yoyodaman234 | https://freesound.org/s/166509/
+step_stone/2.ogg | Footsteps_Stone_2.wav | KieranKeegan | https://freesound.org/s/422756/
+step_stone/3.ogg | Footsteps_Stone_4.wav | KieranKeegan | https://freesound.org/s/422762/
+step_grass/1.ogg | default_grass_footstep.3.ogg | Badkitty67044 | https://freesound.org/s/274679/
+step_grass/2.ogg | running in grass | ETM654 | https://freesound.org/s/411148/
+jump_up/1.ogg | cupboard-twang1.aif | alienistcog | https://freesound.org/s/124430/
+land_soft/1.ogg | Landing_Forest_1.wav | KieranKeegan | https://freesound.org/s/422751/
+land_soft/2.ogg | Thump 2 | _stubb | https://freesound.org/s/389630/
+land_heavy/1.ogg | Thud_01 | Artmasterrich | https://freesound.org/s/345440/
+land_heavy/2.ogg | big thud.wav | Reitanna | https://freesound.org/s/332661/
+body_fall/1.ogg | Body fall_01.wav | Adam_N | https://freesound.org/s/346695/
+body_fall/2.ogg | Body fall_02.wav | Adam_N | https://freesound.org/s/346694/
+body_drag/1.ogg | Wooden chair, slide scrape on wood floor.wav | SpliceSound | https://freesound.org/s/188204/
+cloth_move/1.ogg | ClothingEquip.mp3 | SoundEffEcks | https://freesound.org/s/396429/
+cloth_grab/1.ogg | Leather.wav | romulofs | https://freesound.org/s/127555/
+head_scratch/1.ogg | Rubbing.wav | mr101986 | https://freesound.org/s/94714/
+throw/1.ogg | Thrown Object | Bexhillcollege | https://freesound.org/s/272065/
+throw/2.ogg | Swish Toss | deleted_user_6479820 | https://freesound.org/s/402657/
+puff/1.ogg | Blowing Out Candle_shorter.wav | tlcolbe | https://freesound.org/s/406647/
+hand_clap/1.ogg | clap.wav | Sound1A | https://freesound.org/s/146353/
+hand_slap/1.ogg | Slap_4.wav | Adam_N | https://freesound.org/s/148995/
+hand_slap/2.ogg | Slap_2.wav | Adam_N | https://freesound.org/s/148997/
+knuckle_knock/1.ogg | Door Knock | Timmeh515 | https://freesound.org/s/413270/
+knuckle_knock/2.ogg | Knocking.wav | GodofPH | https://freesound.org/s/114254/
+hit_small/1.ogg | Wood Pat 02 | chaosportal | https://freesound.org/s/137081/
+hit_small/2.ogg | Tap on Wooden Table | zembacraftworks | https://freesound.org/s/427393/
+hit_wood/1.ogg | hit - wooden 04.wav | Anthousai | https://freesound.org/s/406270/
+hit_wood/2.ogg | hit - wooden 03.wav | Anthousai | https://freesound.org/s/406271/
+hit_metal/2.ogg | Metal Object Soft Hits.aif | RutgerMuller | https://freesound.org/s/104364/
+hit_stone/1.ogg | Rock drop (edited).wav | 16coreyn | https://freesound.org/s/381156/
+crash/1.ogg | crash.wav | Veiler | https://freesound.org/s/261413/
+crash/2.ogg | CRASH!.wav | reddagger | https://freesound.org/s/249873/
+door_slam/1.ogg | Door Slam.wav | sKydran | https://freesound.org/s/131876/
+door_slam/2.ogg | Door Slam | Timmeh515 | https://freesound.org/s/413274/
+bonk/1.ogg | Wood_Knocks_3.aif | RutgerMuller | https://freesound.org/s/104000/
+squash/1.ogg | splat.ogg | gprosser | https://freesound.org/s/360942/
+squash/2.ogg | Watermelon_Splat3.wav | lolamadeus | https://freesound.org/s/159663/
+book_drop/1.ogg | Desk Thud.wav | JWMalahy | https://freesound.org/s/146977/
+stamp/1.ogg | Wood Pat 07 | chaosportal | https://freesound.org/s/137084/
+hammer/1.ogg | Outside Hammer | sgrowe | https://freesound.org/s/342542/
+hammer/2.ogg | hammering.wav | aerror | https://freesound.org/s/328762/
+wood_break/1.ogg | Wood crack | Diramus | https://freesound.org/s/351422/
+wood_break/2.ogg | Wood_Bones_Break_Quick_Dry - 03.wav | LamaMakesMusic | https://freesound.org/s/403643/
+glass_break/1.ogg | Glass Break | avrahamy | https://freesound.org/s/141563/
+glass_break/2.ogg | Glass Breaking | ToxicFilmzSRsounds | https://freesound.org/s/378568/
+paper_slide/1.ogg | PageRustle | Tomoyo Ichijouji | https://freesound.org/s/211246/
+paper_rustle/1.ogg | paper_rustle_1.wav | StarTowerStudio | https://freesound.org/s/426816/
+paper_crumple/1.ogg | Paper Crumpled 001 | razrox | https://freesound.org/s/197179/
+paper_crumple/2.ogg | Paper Crumple 1 | Sethroph | https://freesound.org/s/334201/
+paper_tear/1.ogg | Tearing paper | ludde44 | https://freesound.org/s/170311/
+page_flip/1.ogg | Index Card Flips (handle business paper mvmt) 02.wav | cmorris035 | https://freesound.org/s/319154/
+card_deal/1.ogg | Riffle Card Shuffle | Kodack | https://freesound.org/s/256508/
+book_close/1.ogg | Notebook close | Kukensius | https://freesound.org/s/320456/
+staple/1.ogg | staple gun shooting.wav | aerror | https://freesound.org/s/328768/
+scissors/1.ogg | Scissors.wav | Godowan | https://freesound.org/s/240473/
+scissors/2.ogg | Scissors.wav | husky70 | https://freesound.org/s/157857/
+tape/1.ogg | Ripping Off Tape | WeeJee_vdH | https://freesound.org/s/267712/
+tape/2.ogg | duct tape tear rip | AlaskaRobotics | https://freesound.org/s/245198/
+ticket/1.ogg | epson receipt printer3 | azumarill | https://freesound.org/s/345056/
+printer/1.ogg | printer.wav | victoriarey91 | https://freesound.org/s/152994/
+pencil_write/1.ogg | Pencil2.wav | stijn | https://freesound.org/s/43674/
+pencil_write/2.ogg | Pencil2.wav | purplewalrus23 | https://freesound.org/s/267501/
+marker_stroke/1.ogg | marker-whiteboard-phrase01 | newagesoup | https://freesound.org/s/335936/
+marker_stroke/2.ogg | marker-whiteboard-oneshot03 | newagesoup | https://freesound.org/s/335930/
+chalk_stroke/1.ogg | Chalk.wav | LukeUPF | https://freesound.org/s/233049/
+brush_stroke/1.ogg | Reamer with Brush.wav | bassoonrckr | https://freesound.org/s/329362/
+eraser/1.ogg | eraser.aiff | jc144940 | https://freesound.org/s/180943/
+switch_on/1.ogg | click.wav | satrebor | https://freesound.org/s/113218/
+switch_off/1.ogg | Click | michorvath | https://freesound.org/s/414763/
+lever/1.ogg | Car Door Handle.wav | RutgerMuller | https://freesound.org/s/50697/
+latch/1.ogg | Lock rattle 1.wav | Adam_N | https://freesound.org/s/164649/
+crank/1.ogg | Adding Machine Hand Crank | weaveofkev | https://freesound.org/s/396467/
+gears/1.ogg | Running Gear | Vurca | https://freesound.org/s/315753/
+ratchet/1.ogg | Ratchet.wav | KenRT | https://freesound.org/s/319996/
+ratchet/2.ogg | Ratchet4.aif | blevesque4 | https://freesound.org/s/333613/
+camera_shutter/1.ogg | Camera Shutter | animationIsaac | https://freesound.org/s/195826/
+camera_shutter/2.ogg | camera_shutter.wav | ianjuby | https://freesound.org/s/244968/
+clock_tick/1.ogg | clock ticking | Sevin7 | https://freesound.org/s/321582/
+alarm_bell/1.ogg | Generic Alarm Clock | Yoyodaman234 | https://freesound.org/s/223176/
+phone_buzz/1.ogg | Celular vibrando-Phone vibrate | beatrizabade | https://freesound.org/s/393465/
+drawer/1.ogg | Close drawer | jankooiker | https://freesound.org/s/237936/
+drawer/2.ogg | Open Drawer | Rocotilos | https://freesound.org/s/245782/
+chain/1.ogg | Steel - Chain drop | ldezem | https://freesound.org/s/386213/
+wheel/1.ogg | Squeaky Wheels.wav | meggiepie | https://freesound.org/s/389687/
+curtain/1.ogg | SHOWER CURTAIN SLIDING.wav | metrostock99 | https://freesound.org/s/345102/
+coin/1.ogg | Drop Coin.wav | Agaxly | https://freesound.org/s/233410/
+coin/2.ogg | Coin Dropped | kermite607 | https://freesound.org/s/368203/
+coins/1.ogg | coins.wav | pieltain | https://freesound.org/s/250650/
+cash_register/1.ogg | Cash Register Purchase | Zott820 | https://freesound.org/s/209578/
+cash_register/2.ogg | 13. Cash-register.wav | 13GPanska_Jirova_Tereza | https://freesound.org/s/378272/
+rope_creak/1.ogg | creak.wav | Reitanna | https://freesound.org/s/264136/
+rope_snap/1.ogg | SNAP.aif | donut | https://freesound.org/s/33835/
+wood_creak/1.ogg | Wooden door creaking | TheBuilder15 | https://freesound.org/s/367052/
+wood_tap/2.ogg | wood_knock.wav | 110110010 | https://freesound.org/s/66397/
+drip/1.ogg | Drip_001.wav | jamesabels | https://freesound.org/s/166952/
+drip/2.ogg | Drip_002.wav | jamesabels | https://freesound.org/s/166951/
+pour/1.ogg | liquid-pour.mp3 | shakala1 | https://freesound.org/s/116396/
+bubbles/1.ogg | Bubbles 10032015.aif | bernalchaves | https://freesound.org/s/317654/
+bubbles/2.ogg | water bubbles | Sejebel | https://freesound.org/s/395280/
+glass_clink/1.ogg | Glass Bottle Clink | twohoursago | https://freesound.org/s/135039/
+glass_clink/2.ogg | Glass Clink.wav | Trainscough5407 | https://freesound.org/s/404477/
+cutlery/1.ogg | Cutlery Grabbing 02 | squareal | https://freesound.org/s/237383/
+steam/1.ogg | Steam/hiss | wubitog | https://freesound.org/s/234782/
+crowd_gasp/1.ogg | Gasp. | bacruz666 | https://freesound.org/s/341908/
+applause/1.ogg | Applause1.wav | LanDub | https://freesound.org/s/181933/
+heavy_drop/1.ogg | trộn từ land_heavy/1, book_drop/1, hit_stone/1 | (như trên) | CC0

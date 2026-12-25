@@ -26,6 +26,10 @@ Muốn lưu lên Google Drive cho nhẹ máy (chỉ Mac): nói **"nối Google D
 - **Màn hình demo**: một cách làm chung cho mọi demo. Không đóng khung, phần hở lấy đúng màu màn hình đang quay, dải bước nằm ngay dưới.
 - **Chốt video**: có thể tự đưa hết lên Google Drive, so khớp từng file, rồi mới xoá file nặng trên máy. Sửa video cũ thì tự lấy về. Tuỳ chọn, chỉ Mac.
 - Sửa lại video đã chốt thì bản trước tự chuyển vào `drafts`.
+- **Nhân vật diễn tốt hơn**: 5 nét mặt mới (giật mình, hoảng, bực, mệt, cười tít), người đứng cạnh phản ứng trễ hơn một nhịp, vật nặng rơi và nằm yên đúng sức nặng.
+- **Tự bắt lỗi tay chân**: tay với hụt, khuỷu chĩa lên, khớp nhảy… còn lỗi thì không cho giao.
+- **Tiếng đúng với hành động**: 77 loại (bước chân, giấy, đồ rơi, đóng dấu…), gọi theo tên.
+- **Bảng hình rõ hơn**: mỗi cảnh ghi nhân vật đang làm gì và hình thay đổi lúc nào. Cách dùng cả bốn mục: `skills/tiktok-edit/references/acting.md`.
 
 ## Đã có từ 24/12/2026
 - Art direction vẽ tay cho mọi minh hoạ: mỗi câu một hình riêng, vẽ bằng mẫu `draw`.
@@ -49,4 +53,5 @@ Muốn lưu lên Google Drive cho nhẹ máy (chỉ Mac): nói **"nối Google D
 - Hairline (Lucas Marques): MIT, file `LICENSE` trong từng Skill.
 - Mô hình MediaPipe (BlazeFace, Selfie Multiclass) của Google: Apache 2.0.
 - Kho âm thanh `sound-effects` (Barty-Bart/motion-graphics) tải lúc cài, âm thanh CC0, không đóng gói sẵn ở đây.
+- Tiếng theo hành động (`skills/tiktok-edit/kit/assets/sfx_action`): từ Freesound, tất cả CC0, nguồn từng file ở `CREDITS.txt` trong thư mục đó.
 - Logo và nhận diện JustinAI: chỉ dùng nội bộ cho kênh JustinAI.

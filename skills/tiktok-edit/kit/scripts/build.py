@@ -8,7 +8,7 @@ import cv2, numpy as np
 from common import *
 import zones
 from media import scene_at, voice_path
-import captions, reframe, sfx, source, transitions
+import captions, joints, reframe, sfx, source, transitions
 import compose as cp
 import render_template as rt
 
@@ -318,7 +318,7 @@ def timing(P, o):
 
 def prepare(P, engine="auto"):
     """Render lớp phủ, phụ đề và danh sách cue âm thanh."""
-    ovs, ev, warn = [], [], []; P.trans = []; P.behind = []
+    ovs, ev, warn = [], [], []; P.trans = []; P.behind = []; P.limbs = []
     if old := [g["i"] + 1 for g in P.seg if g.get("view") in ("screen", "split", "screencard")]: warn.append(f"đoạn {old}: demo kiểu cũ, đổi view sang screenfull để cả màn hình nằm trong vùng an toàn (Justin 24/12/2026)")
     for g in P.seg:
         if g.get("view") == "broll":
@@ -334,6 +334,7 @@ def prepare(P, engine="auto"):
             P.trans.append(w); ev.append(dict(id=f"ov{j+1}.1", t=w.c / FPS, type="scene_cut", desc="chuyển cảnh " + o["template"])); print(f"  chuyển cảnh {o['template']} tại {w.c/FPS:.2f}s"); continue
         if q := lay(P, o, at): v["lay"] = q
         r = rt.render(o["template"], v, dur, engine=engine)
+        if any(e["hard"] for e in r["joints"]): P.limbs.append(f"thẻ {j+1}: " + joints.text(r["joints"], True)); warn.append(P.limbs[-1])
         if o.get("layer") == "behind":   # minh hoạ đặt sau lưng người đã tách nền, không đi qua lớp phủ
             P.behind.append(cp.Layer(dict(o, at=at, **r))); print(f"  lớp sau người {j+1}: {o['template']} tại {at:.2f}s"); ev += [dict(id=f"ov{j+1}.{k+1}", t=at + c["t"], type=c["type"], desc=f"{o['template']}: {c['desc']}") for k, c in enumerate(r["cues"]) if at + c["t"] < P.total - .1]; continue
         ovs.append(dict(o, at=at, **r, hide=hide)); print(f"  lớp phủ {j+1}: {o['template']} tại {at:.2f}s, dài {r['dur']:.2f}s ({r['engine']})")
@@ -403,6 +404,6 @@ if __name__ == "__main__":
     err = ff.stderr.read().decode()
     if ff.wait(): raise SystemExit("FFmpeg lỗi khi ghép: " + err[-1500:])
     sfx.report(ev, info, out)
-    save(WORK / "build.json", dict(transitions=[dict(name=w.name, t=w.c / FPS, at=w.f0 / FPS, dur=w.n / FPS) for w in P.trans], file=rel(out), frames=P.n, segments=P.seg, overlays=[{k: v for k, v in o.items() if k != "vars"} for o in ovs], sfx=[{k: v for k, v in e.items() if k != "options"} for e in ev], warnings=warn))
+    save(WORK / "build.json", dict(transitions=[dict(name=w.name, t=w.c / FPS, at=w.f0 / FPS, dur=w.n / FPS) for w in P.trans], file=rel(out), limbs=P.limbs, frames=P.n, segments=P.seg, overlays=[{k: v for k, v in o.items() if k != "vars"} for o in ovs], sfx=[{k: v for k, v in e.items() if k != "options"} for e in ev], warnings=warn))
     for x in warn: print("  CẢNH BÁO:", x)
     print(f"Xong sau {time.time()-t0:.0f}s: {rel(out)}. Nghe thử SFX: workspace/sfx_report.html")

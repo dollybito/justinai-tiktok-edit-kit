@@ -1,0 +1,726 @@
+{
+ "step_wood": {
+  "vn": "bước trên sàn gỗ",
+  "group": "buoc",
+  "db": -18,
+  "len": 0.3,
+  "files": [
+   "step_wood/1.ogg",
+   "step_wood/2.ogg"
+  ]
+ },
+ "step_stone": {
+  "vn": "bước trên nền cứng",
+  "group": "buoc",
+  "db": -18,
+  "len": 0.3,
+  "files": [
+   "step_stone/1.ogg",
+   "step_stone/2.ogg",
+   "step_stone/3.ogg"
+  ]
+ },
+ "step_grass": {
+  "vn": "bước trên cỏ",
+  "group": "buoc",
+  "db": -18,
+  "len": 0.3,
+  "files": [
+   "step_grass/1.ogg",
+   "step_grass/2.ogg"
+  ]
+ },
+ "jump_up": {
+  "vn": "nhún nhảy lên",
+  "group": "buoc",
+  "db": -18,
+  "len": 0.4,
+  "files": [
+   "jump_up/1.ogg"
+  ]
+ },
+ "land_soft": {
+  "vn": "đáp đất nhẹ",
+  "group": "than",
+  "db": -16,
+  "len": 0.4,
+  "files": [
+   "land_soft/1.ogg",
+   "land_soft/2.ogg"
+  ]
+ },
+ "land_heavy": {
+  "vn": "đáp đất nặng",
+  "group": "than",
+  "db": -16,
+  "len": 0.6,
+  "files": [
+   "land_heavy/1.ogg",
+   "land_heavy/2.ogg"
+  ]
+ },
+ "body_fall": {
+  "vn": "người ngã",
+  "group": "than",
+  "db": -16,
+  "len": 0.7,
+  "files": [
+   "body_fall/1.ogg",
+   "body_fall/2.ogg"
+  ]
+ },
+ "body_drag": {
+  "vn": "kéo lê",
+  "group": "than",
+  "db": -16,
+  "len": 0.9,
+  "files": [
+   "body_drag/1.ogg"
+  ]
+ },
+ "cloth_move": {
+  "vn": "áo sột soạt khi vung tay, đứng dậy",
+  "group": "ao",
+  "db": -18,
+  "len": 0.5,
+  "files": [
+   "cloth_move/1.ogg"
+  ]
+ },
+ "cloth_grab": {
+  "vn": "nắm lấy tay áo, túi",
+  "group": "ao",
+  "db": -18,
+  "len": 0.4,
+  "files": [
+   "cloth_grab/1.ogg"
+  ]
+ },
+ "head_scratch": {
+  "vn": "gãi đầu",
+  "group": "ao",
+  "db": -18,
+  "len": 0.6,
+  "files": [
+   "head_scratch/1.ogg"
+  ]
+ },
+ "throw": {
+  "vn": "ném vật",
+  "group": "ao",
+  "db": -18,
+  "len": 0.5,
+  "files": [
+   "throw/1.ogg",
+   "throw/2.ogg"
+  ]
+ },
+ "puff": {
+  "vn": "bụi, khói tung",
+  "group": "ao",
+  "db": -18,
+  "len": 0.5,
+  "files": [
+   "puff/1.ogg"
+  ]
+ },
+ "hand_clap": {
+  "vn": "vỗ tay một cái",
+  "group": "tay",
+  "db": -16,
+  "len": 0.35,
+  "files": [
+   "hand_clap/1.ogg"
+  ]
+ },
+ "hand_slap": {
+  "vn": "đập tay xuống bàn, vỗ vai",
+  "group": "tay",
+  "db": -16,
+  "len": 0.4,
+  "files": [
+   "hand_slap/1.ogg",
+   "hand_slap/2.ogg"
+  ]
+ },
+ "knuckle_knock": {
+  "vn": "gõ cửa",
+  "group": "tay",
+  "db": -16,
+  "len": 0.6,
+  "files": [
+   "knuckle_knock/1.ogg",
+   "knuckle_knock/2.ogg"
+  ]
+ },
+ "hit_small": {
+  "vn": "vật nhỏ va chạm",
+  "group": "va",
+  "db": -15,
+  "len": 0.4,
+  "files": [
+   "hit_small/1.ogg",
+   "hit_small/2.ogg"
+  ]
+ },
+ "hit_wood": {
+  "vn": "gỗ va gỗ",
+  "group": "va",
+  "db": -15,
+  "len": 0.45,
+  "files": [
+   "hit_wood/1.ogg",
+   "hit_wood/2.ogg"
+  ]
+ },
+ "hit_metal": {
+  "vn": "kim loại va nhau",
+  "group": "va",
+  "db": -15,
+  "len": 0.7,
+  "files": [
+   "hit_metal/2.ogg"
+  ]
+ },
+ "hit_stone": {
+  "vn": "đá, gạch chạm nền cứng",
+  "group": "va",
+  "db": -15,
+  "len": 0.7,
+  "files": [
+   "hit_stone/1.ogg"
+  ]
+ },
+ "crash": {
+  "vn": "nhiều thứ đổ ầm",
+  "group": "va",
+  "db": -15,
+  "len": 1.4,
+  "files": [
+   "crash/1.ogg",
+   "crash/2.ogg"
+  ]
+ },
+ "door_slam": {
+  "vn": "đóng sầm cửa",
+  "group": "va",
+  "db": -15,
+  "len": 0.7,
+  "files": [
+   "door_slam/1.ogg",
+   "door_slam/2.ogg"
+  ]
+ },
+ "bonk": {
+  "vn": "cốc đầu",
+  "group": "va",
+  "db": -15,
+  "len": 0.4,
+  "files": [
+   "bonk/1.ogg"
+  ]
+ },
+ "squash": {
+  "vn": "vật mềm bị ép",
+  "group": "va",
+  "db": -15,
+  "len": 0.5,
+  "files": [
+   "squash/1.ogg",
+   "squash/2.ogg"
+  ]
+ },
+ "book_drop": {
+  "vn": "sách, chồng hồ sơ rơi xuống bàn",
+  "group": "va",
+  "db": -15,
+  "len": 0.6,
+  "files": [
+   "book_drop/1.ogg"
+  ]
+ },
+ "stamp": {
+  "vn": "đóng dấu",
+  "group": "va",
+  "db": -15,
+  "len": 0.4,
+  "files": [
+   "stamp/1.ogg"
+  ]
+ },
+ "hammer": {
+  "vn": "búa đóng",
+  "group": "va",
+  "db": -15,
+  "len": 0.4,
+  "files": [
+   "hammer/1.ogg",
+   "hammer/2.ogg"
+  ]
+ },
+ "wood_break": {
+  "vn": "gãy ván, gãy cầu",
+  "group": "va",
+  "db": -15,
+  "len": 0.8,
+  "files": [
+   "wood_break/1.ogg",
+   "wood_break/2.ogg"
+  ]
+ },
+ "glass_break": {
+  "vn": "vỡ kính",
+  "group": "va",
+  "db": -15,
+  "len": 0.9,
+  "files": [
+   "glass_break/1.ogg",
+   "glass_break/2.ogg"
+  ]
+ },
+ "paper_slide": {
+  "vn": "tờ giấy trượt vào",
+  "group": "giay",
+  "db": -17,
+  "len": 0.6,
+  "files": [
+   "paper_slide/1.ogg"
+  ]
+ },
+ "paper_rustle": {
+  "vn": "cầm, lật giấy tờ",
+  "group": "giay",
+  "db": -17,
+  "len": 0.7,
+  "files": [
+   "paper_rustle/1.ogg"
+  ]
+ },
+ "paper_crumple": {
+  "vn": "vò giấy",
+  "group": "giay",
+  "db": -17,
+  "len": 0.9,
+  "files": [
+   "paper_crumple/1.ogg",
+   "paper_crumple/2.ogg"
+  ]
+ },
+ "paper_tear": {
+  "vn": "xé giấy",
+  "group": "giay",
+  "db": -17,
+  "len": 0.7,
+  "files": [
+   "paper_tear/1.ogg"
+  ]
+ },
+ "page_flip": {
+  "vn": "lật trang",
+  "group": "giay",
+  "db": -17,
+  "len": 0.5,
+  "files": [
+   "page_flip/1.ogg"
+  ]
+ },
+ "card_deal": {
+  "vn": "thẻ, giấy nhớ rơi xuống bàn",
+  "group": "giay",
+  "db": -17,
+  "len": 0.3,
+  "files": [
+   "card_deal/1.ogg"
+  ]
+ },
+ "book_close": {
+  "vn": "gập sách",
+  "group": "giay",
+  "db": -17,
+  "len": 0.5,
+  "files": [
+   "book_close/1.ogg"
+  ]
+ },
+ "staple": {
+  "vn": "bấm ghim",
+  "group": "giay",
+  "db": -17,
+  "len": 0.35,
+  "files": [
+   "staple/1.ogg"
+  ]
+ },
+ "scissors": {
+  "vn": "cắt kéo",
+  "group": "giay",
+  "db": -17,
+  "len": 0.45,
+  "files": [
+   "scissors/1.ogg",
+   "scissors/2.ogg"
+  ]
+ },
+ "tape": {
+  "vn": "kéo băng dính",
+  "group": "giay",
+  "db": -17,
+  "len": 0.6,
+  "files": [
+   "tape/1.ogg",
+   "tape/2.ogg"
+  ]
+ },
+ "ticket": {
+  "vn": "in phiếu",
+  "group": "giay",
+  "db": -17,
+  "len": 0.6,
+  "files": [
+   "ticket/1.ogg"
+  ]
+ },
+ "printer": {
+  "vn": "máy in chạy",
+  "group": "giay",
+  "db": -17,
+  "len": 1.0,
+  "files": [
+   "printer/1.ogg"
+  ]
+ },
+ "pencil_write": {
+  "vn": "bút chì viết",
+  "group": "but",
+  "db": -18,
+  "len": 0.6,
+  "files": [
+   "pencil_write/1.ogg",
+   "pencil_write/2.ogg"
+  ]
+ },
+ "marker_stroke": {
+  "vn": "bút dạ kẻ một nét",
+  "group": "but",
+  "db": -18,
+  "len": 0.6,
+  "files": [
+   "marker_stroke/1.ogg",
+   "marker_stroke/2.ogg"
+  ]
+ },
+ "chalk_stroke": {
+  "vn": "phấn viết bảng",
+  "group": "but",
+  "db": -18,
+  "len": 0.5,
+  "files": [
+   "chalk_stroke/1.ogg"
+  ]
+ },
+ "brush_stroke": {
+  "vn": "cọ quét một nét",
+  "group": "but",
+  "db": -18,
+  "len": 0.6,
+  "files": [
+   "brush_stroke/1.ogg"
+  ]
+ },
+ "eraser": {
+  "vn": "tẩy xoá",
+  "group": "but",
+  "db": -18,
+  "len": 0.6,
+  "files": [
+   "eraser/1.ogg"
+  ]
+ },
+ "switch_on": {
+  "vn": "bật công tắc, đèn sáng",
+  "group": "may",
+  "db": -17,
+  "len": 0.35,
+  "files": [
+   "switch_on/1.ogg"
+  ]
+ },
+ "switch_off": {
+  "vn": "tắt công tắc",
+  "group": "may",
+  "db": -17,
+  "len": 0.35,
+  "files": [
+   "switch_off/1.ogg"
+  ]
+ },
+ "lever": {
+  "vn": "gạt cần",
+  "group": "may",
+  "db": -17,
+  "len": 0.6,
+  "files": [
+   "lever/1.ogg"
+  ]
+ },
+ "latch": {
+  "vn": "cài khoá, khớp vào",
+  "group": "may",
+  "db": -17,
+  "len": 0.4,
+  "files": [
+   "latch/1.ogg"
+  ]
+ },
+ "crank": {
+  "vn": "quay tay quay",
+  "group": "may",
+  "db": -17,
+  "len": 1.0,
+  "files": [
+   "crank/1.ogg"
+  ]
+ },
+ "gears": {
+  "vn": "bánh răng quay",
+  "group": "may",
+  "db": -17,
+  "len": 1.2,
+  "files": [
+   "gears/1.ogg"
+  ]
+ },
+ "ratchet": {
+  "vn": "vặn núm từng nấc",
+  "group": "may",
+  "db": -17,
+  "len": 0.6,
+  "files": [
+   "ratchet/1.ogg",
+   "ratchet/2.ogg"
+  ]
+ },
+ "camera_shutter": {
+  "vn": "chụp ảnh",
+  "group": "may",
+  "db": -17,
+  "len": 0.4,
+  "files": [
+   "camera_shutter/1.ogg",
+   "camera_shutter/2.ogg"
+  ]
+ },
+ "clock_tick": {
+  "vn": "đồng hồ tích một tiếng",
+  "group": "may",
+  "db": -17,
+  "len": 0.2,
+  "files": [
+   "clock_tick/1.ogg"
+  ]
+ },
+ "alarm_bell": {
+  "vn": "chuông báo thức",
+  "group": "may",
+  "db": -17,
+  "len": 1.0,
+  "files": [
+   "alarm_bell/1.ogg"
+  ]
+ },
+ "phone_buzz": {
+  "vn": "điện thoại rung",
+  "group": "may",
+  "db": -17,
+  "len": 0.7,
+  "files": [
+   "phone_buzz/1.ogg"
+  ]
+ },
+ "drawer": {
+  "vn": "kéo ngăn tủ",
+  "group": "may",
+  "db": -17,
+  "len": 0.8,
+  "files": [
+   "drawer/1.ogg",
+   "drawer/2.ogg"
+  ]
+ },
+ "chain": {
+  "vn": "xích kêu",
+  "group": "may",
+  "db": -17,
+  "len": 0.9,
+  "files": [
+   "chain/1.ogg"
+  ]
+ },
+ "wheel": {
+  "vn": "bánh xe lăn",
+  "group": "may",
+  "db": -17,
+  "len": 1.0,
+  "files": [
+   "wheel/1.ogg"
+  ]
+ },
+ "curtain": {
+  "vn": "kéo rèm",
+  "group": "may",
+  "db": -17,
+  "len": 1.1,
+  "files": [
+   "curtain/1.ogg"
+  ]
+ },
+ "coin": {
+  "vn": "một đồng xu rơi",
+  "group": "tien",
+  "db": -17,
+  "len": 0.6,
+  "files": [
+   "coin/1.ogg",
+   "coin/2.ogg"
+  ]
+ },
+ "coins": {
+  "vn": "nhiều xu rơi",
+  "group": "tien",
+  "db": -17,
+  "len": 1.4,
+  "files": [
+   "coins/1.ogg"
+  ]
+ },
+ "cash_register": {
+  "vn": "máy tính tiền",
+  "group": "tien",
+  "db": -17,
+  "len": 0.9,
+  "files": [
+   "cash_register/1.ogg",
+   "cash_register/2.ogg"
+  ]
+ },
+ "rope_creak": {
+  "vn": "dây căng kêu cót két",
+  "group": "go",
+  "db": -17,
+  "len": 0.8,
+  "files": [
+   "rope_creak/1.ogg"
+  ]
+ },
+ "rope_snap": {
+  "vn": "đứt dây",
+  "group": "go",
+  "db": -17,
+  "len": 0.5,
+  "files": [
+   "rope_snap/1.ogg"
+  ]
+ },
+ "wood_creak": {
+  "vn": "ván cong kêu",
+  "group": "go",
+  "db": -17,
+  "len": 0.8,
+  "files": [
+   "wood_creak/1.ogg"
+  ]
+ },
+ "wood_tap": {
+  "vn": "gõ que lên bảng",
+  "group": "go",
+  "db": -17,
+  "len": 0.3,
+  "files": [
+   "wood_tap/2.ogg"
+  ]
+ },
+ "drip": {
+  "vn": "một giọt nước",
+  "group": "nuoc",
+  "db": -17,
+  "len": 0.4,
+  "files": [
+   "drip/1.ogg",
+   "drip/2.ogg"
+  ]
+ },
+ "pour": {
+  "vn": "rót nước",
+  "group": "nuoc",
+  "db": -17,
+  "len": 1.2,
+  "files": [
+   "pour/1.ogg"
+  ]
+ },
+ "bubbles": {
+  "vn": "sôi, sủi bọt",
+  "group": "nuoc",
+  "db": -17,
+  "len": 1.0,
+  "files": [
+   "bubbles/1.ogg",
+   "bubbles/2.ogg"
+  ]
+ },
+ "glass_clink": {
+  "vn": "cụng ly, đặt ly",
+  "group": "nuoc",
+  "db": -17,
+  "len": 0.6,
+  "files": [
+   "glass_clink/1.ogg",
+   "glass_clink/2.ogg"
+  ]
+ },
+ "cutlery": {
+  "vn": "dao nĩa",
+  "group": "nuoc",
+  "db": -17,
+  "len": 0.5,
+  "files": [
+   "cutlery/1.ogg"
+  ]
+ },
+ "steam": {
+  "vn": "xì hơi",
+  "group": "nuoc",
+  "db": -17,
+  "len": 0.8,
+  "files": [
+   "steam/1.ogg"
+  ]
+ },
+ "crowd_gasp": {
+  "vn": "đám đông ồ lên",
+  "group": "nguoi",
+  "db": -18,
+  "len": 1.0,
+  "files": [
+   "crowd_gasp/1.ogg"
+  ]
+ },
+ "applause": {
+  "vn": "vỗ tay cả phòng",
+  "group": "nguoi",
+  "db": -18,
+  "len": 1.6,
+  "files": [
+   "applause/1.ogg"
+  ]
+ },
+ "heavy_drop": {
+  "vn": "tạ, két, vật rất nặng rơi xuống",
+  "group": "va",
+  "db": -14,
+  "len": 0.7,
+  "files": [
+   "heavy_drop/1.ogg"
+  ]
+ }
+}
