@@ -31,7 +31,7 @@ if(Math.max(...String(V.title).split("|").map(s=>s.replace(/\*/g,"").trim().leng
 V.kicker?$("#kick").innerHTML=KIT.rich(V.kicker):$("#kick").remove();
 KIT.run(tl=>{
   KIT.rise(tl,"#card",0,{y:70,fade:.35});
-  if(V.kicker) tl.from("#kick",{opacity:0,duration:.2},.16);
+  if(V.kicker&&!V.open) tl.from("#kick",{opacity:0,duration:.2},.16);
   KIT.rise(tl,"#t .line>span",.08,{y:34,stagger:.08});
   KIT.cue(0,"reveal","thẻ tiêu đề hook");
 });

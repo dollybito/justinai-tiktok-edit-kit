@@ -51,7 +51,7 @@ Một lệnh JSON, dùng **cụm từ trong lời nói** để định mốc (l�
 
 Cách dựng:
 0. Dựng theo cách Justin đã chốt trong `references/edit_styles.md`.
-1. 3 giây đầu phải thấy ngay kết quả hoặc con số mạnh nhất. Cách mở chọn theo nội dung.
+1. 3 giây đầu phải thấy ngay kết quả hoặc con số mạnh nhất: khung đầu tiên đã có tiêu đề to đọc được, và hình đổi ít nhất một lần trước giây 3 (quy tắc **Mở đầu**). Cách mở chọn theo nội dung.
 2. Đổi kiểu cảnh khi sang ý mới, khoảng 5 đến 8 giây một lần; giữa đó giữ nhịp bằng minh hoạ, chữ, danh sách hiện trên cùng cảnh. `punch` chỉ dùng ở một câu chốt, không quá 1 đến 2 lần mỗi video.
 3. Nói số, danh sách, so sánh thì dùng thẻ đúng lúc nói, không quá 1 thẻ kín màn hình mỗi 5 giây. Nói thao tác thì cho thấy thao tác.
 4. Có source thì ghép đúng câu nói tới nó, ưu tiên trước mọi thứ, đừng để xếp lần lượt. Source không dùng thì báo lý do. Nhìn không rõ thì hỏi.
@@ -139,6 +139,7 @@ Mỗi chuyện một mục, mục sau không nói lại mục trước. Có ngà
 - **Thumbnail** (30/12/2026): Theo Skill `tiktok-thumbnail`: khung hình đẹp cắt từ video, câu hook khẳng định nêu highlight (Claude tự động làm được gì), không đặt câu hỏi, không câu mô tả nhạt. Muốn cỡ người lớn tách nền cho thumbnail (`PERSON=big`): mặt nạ 1080 rộng, bỏ mảnh ghế và mảng rời, khử ám màu tường ở mép, tay phải liền
 
 ### Bố cục và chuyển động
+- **Mở đầu** (31/12/2026, học từ số liệu TikTok, Justin duyệt): (1) Khung hình đầu tiên đã có tiêu đề to, rõ hẳn, **không hiện mờ dần**; chỉ áp dụng cho tiêu đề mở đầu, chữ ở các cảnh sau vẫn vào êm như cũ. `at: 0` thì template tự làm; tự viết `live` cho tiêu đề thì để rõ sẵn từ giây 0. (2) Hình phải đổi ít nhất một lần trong 3 giây đầu: đưa khoảnh khắc hay nhất của cảnh lên khoảng giây 1 đến 2 (ví dụ vương miện rơi ngay, không đợi giây 4). Là cho chuyện xảy ra sớm hơn, không phải thêm hiệu ứng; máy quay vẫn êm. `build` tự đo cả hai, sai là LỖI. Chỉ khi mở lại video cũ để sửa chỗ khác thì đặt `"opening_check": false`
 - **Vùng an toàn** (24/12/2026): Không đặt chữ, hình chính trên y 270 (cảnh `card` toàn màn hình: trên y 339), dưới y 1550, ngoài x 72 đến 918; từ y 980 trở xuống không quá x 904; hai mép 54px bị cắt trên điện thoại màn dài. Phần mô tả của TikTok bắt đầu ở y 1584
 - **Bố cục** (22/12/2026): Như thiết kế web: lưới 8px, mọi thứ căn giữa x 540 (tiêu đề trong khung 162 đến 918, tự thu khi dài), tiêu đề cách hình 48px, không gì chồng nhau, cách nhau ít nhất 32px. Nhãn chữ đúng cỡ thật 30 đến 40px, xếp cột cách đều. Tiêu đề 2 dòng cách dòng 1.22 (không dưới 1.2) để dấu tiếng Việt không dính. Máy tự đo, sai là không giao
 - **Vùng vẽ của `draw`** (24/12/2026): Vẽ kín y 208 đến 1268, rộng tối đa 900px, tiêu đề 100 đến 120px ở trên cùng. Lúc dựng hình tự thu và dời: cảnh có mặt còn 78%, từ y 270; cảnh toàn màn hình còn 93%, y 339 đến 1345. Đừng tự dời trong file vẽ. Nét chạm mép trái phải thì vẽ dư ra ngoài khung 80px

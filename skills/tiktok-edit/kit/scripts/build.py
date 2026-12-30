@@ -11,7 +11,7 @@ from media import scene_at, voice_path
 import captions, joints, reframe, sfx, source, studio, transitions
 import compose as cp
 import render_template as rt
-import world
+import world, opening
 
 BG = tuple(int(COL["bg"][i:i + 2], 16) for i in (5, 3, 1))
 HEAD_TOP, CHIN = int(os.environ.get("HEAD_TOP", 716)), 600   # đỉnh đầu người tách nền ở y 716, đầu tới cằm khoảng 600px: đủ to để khung quay phủ hết bề ngang, không mất tay (Justin 23/12/2026)
@@ -360,6 +360,7 @@ def prepare(P, engine="auto"):
             if any(abs(q.f0 - w.f0) < w.n + 2 for q in P.trans): raise SystemExit("Hai chuyển cảnh sát nhau quá")
             P.trans.append(w); ev.append(dict(id=f"ov{j+1}.1", t=w.c / FPS, type="scene_cut", desc="chuyển cảnh " + o["template"])); print(f"  chuyển cảnh {o['template']} tại {w.c/FPS:.2f}s"); continue
         if q := lay(P, o, at): v["lay"] = q
+        if at < .05: v["open"] = True   # tiêu đề mở đầu rõ ngay từ khung đầu
         r = rt.render(o["template"], v, dur, engine=engine)
         if any(e["hard"] for e in r["joints"]): P.limbs.append(f"thẻ {j+1}: " + joints.text(r["joints"], True)); warn.append(P.limbs[-1])
         if o.get("layer") == "behind":   # minh hoạ đặt sau lưng người đã tách nền, không đi qua lớp phủ
@@ -367,6 +368,9 @@ def prepare(P, engine="auto"):
         ovs.append(dict(o, at=at, **r, hide=hide)); print(f"  lớp phủ {j+1}: {o['template']} tại {at:.2f}s, dài {r['dur']:.2f}s ({r['engine']})")
         if r["unsafe"]: warn.append(f"lớp phủ {j+1} ({o['template']}) có chữ ngoài vùng an toàn: {r['unsafe'][0]['text']}")
         ev += [dict(id=f"ov{j+1}.{k+1}", t=at + c["t"], type=c["type"], desc=f"{o['template']}: {c['desc']}") for k, c in enumerate(r["cues"]) if at + c["t"] < P.total - .1]
+    P.opening = None
+    if P.p.get("opening_check", True):   # 3 giây đầu: chữ rõ ngay, hình có thay đổi (Justin 31/12/2026)
+        P.opening = opening.check(P, ovs + [x.o for x in P.behind]); warn += opening.errors(P.opening)
     full = [o for o in ovs if o.get("vars", {}).get("full") or o["template"] == "cta_end"]
     for j, o in enumerate(ovs):   # thẻ kín màn hình biến mất cũng là một lần chuyển cảnh
         t = o["at"] + o["dur"]
@@ -431,6 +435,6 @@ if __name__ == "__main__":
     err = ff.stderr.read().decode()
     if ff.wait(): raise SystemExit("FFmpeg lỗi khi ghép: " + err[-1500:])
     sfx.report(ev, info, out)
-    save(WORK / "build.json", dict(transitions=[dict(name=w.name, t=w.c / FPS, at=w.f0 / FPS, dur=w.n / FPS) for w in P.trans], file=rel(out), limbs=P.limbs, world=P.world, frames=P.n, segments=P.seg, overlays=[{k: v for k, v in o.items() if k != "vars"} for o in ovs], sfx=[{k: v for k, v in e.items() if k != "options"} for e in ev], warnings=warn))
+    save(WORK / "build.json", dict(transitions=[dict(name=w.name, t=w.c / FPS, at=w.f0 / FPS, dur=w.n / FPS) for w in P.trans], file=rel(out), limbs=P.limbs, world=P.world, opening=P.opening, frames=P.n, segments=P.seg, overlays=[{k: v for k, v in o.items() if k != "vars"} for o in ovs], sfx=[{k: v for k, v in e.items() if k != "options"} for e in ev], warnings=warn))
     for x in warn: print("  CẢNH BÁO:", x)
     print(f"Xong sau {time.time()-t0:.0f}s: {rel(out)}. Nghe thử SFX: workspace/sfx_report.html")

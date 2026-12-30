@@ -104,10 +104,11 @@ const clipY=(y,p=S)=>{ const id="k"+Math.random().toString(36).slice(2,8); el("r
 const TYPE={L:[-34,-352,{o:.62,b:-1}],R:[34,-352,{o:.62,b:1}],nod:3,tilt:0}, typing=(t,q,k=0)=>{ const b=Math.sin(t*3.1+k)>-.55?1:.15; q.el+=.05*b*Math.max(0,Math.sin(t*23+k)); q.er-=.05*b*Math.max(0,Math.sin(t*19+k+2)); q.sl=-b*Math.max(0,Math.sin(t*11.5+k))*1.2; q.look+=Math.sin(t*1.7+k)*2.5; };
 // tiêu đề: mỗi dòng một chữ svg, giãn dòng 1.22, tự thu cho vừa bề ngang; trả về từng dòng
 const title=(t,y,fs=104,o={})=>{ const ls=t.split("|"), L=ls.map(l=>T(o.p??S,o.x??540,0,l,fs,{b:800,...o})); const m=Math.max(...L.map(e=>e.getComputedTextLength())), mx=o.max??756; if(m>mx) fs=Math.floor(fs*mx/m); y=Math.max(y,194+fs*.22);   // hộp chữ không vượt mép an toàn trên
-  L.forEach((e,i)=>{ e.setAttribute("font-size",fs); e.setAttribute("y",y+fs*.86+i*fs*1.22); }); L.fs=fs; L.bottom=y+fs*1.05+(ls.length-1)*fs*1.22; return L; };
+  L.forEach((e,i)=>{ e._title=1; e.setAttribute("font-size",fs); e.setAttribute("y",y+fs*.86+i*fs*1.22); }); L.fs=fs; L.bottom=y+fs*1.05+(ls.length-1)*fs*1.22; return L; };
 const cue=(t,k="appear",d="")=>KIT.cue(Math.max(0,t),k,(V.name||"cảnh")+(d?" "+d:""));
-const up=(e,t=0,y=44,o={})=>{ const L=[].concat(e); tw.push(tl=>{ tl.from(L,{y,x:o.x||0,duration:o.d||.9,stagger:o.s||0,ease:E,immediateRender:true},t); tl.from(L,{opacity:0,duration:.34,stagger:o.s||0,ease:"sine.inOut"},t); }); if(o.cue) cue(t+.05,o.cue); };
-const fade=(e,t,d=.4)=>tw.push(tl=>tl.from(e,{opacity:0,duration:d,ease:"sine.inOut"},t)), out=(e,t,o={})=>tw.push(tl=>tl.to(e,{opacity:0,y:o.y||0,x:o.x||0,duration:o.d||.4,ease:"sine.inOut"},t));
+const opening=(L,t)=>V.open&&t<.5&&[].concat(L).every(e=>e._title);   // tiêu đề mở đầu video: rõ ngay từ khung đầu, không hiện dần (Justin 31/12/2026)
+const up=(e,t=0,y=44,o={})=>{ const L=[].concat(e); if(!opening(L,t)) tw.push(tl=>{ tl.from(L,{y,x:o.x||0,duration:o.d||.9,stagger:o.s||0,ease:E,immediateRender:true},t); tl.from(L,{opacity:0,duration:.34,stagger:o.s||0,ease:"sine.inOut"},t); }); if(o.cue) cue(t+.05,o.cue); };
+const fade=(e,t,d=.4)=>opening(e,t)||tw.push(tl=>tl.from(e,{opacity:0,duration:d,ease:"sine.inOut"},t)), out=(e,t,o={})=>tw.push(tl=>tl.to(e,{opacity:0,y:o.y||0,x:o.x||0,duration:o.d||.4,ease:"sine.inOut"},t));
 const to=(e,t,v,d=.9,ease=E)=>tw.push(tl=>tl.to(e,{...v,duration:d,ease},t)), from=(e,t,v,d=.9,ease=E)=>tw.push(tl=>tl.from(e,{...v,duration:d,ease,immediateRender:true},t));
 const line=(e,t,d=.9,ease=E)=>{ const n=e.getTotalLength(); e.style.strokeDasharray=n+" "+(n+20); tw.push(tl=>tl.fromTo(e,{strokeDashoffset:n+8},{strokeDashoffset:0,duration:d,ease,immediateRender:true},t)); };
 const live=(t,d,fn,ease="none")=>{ const o={_p:0,get p(){return this._p},set p(v){this._p=v;fn(v)}}; fn(0); tw.push(tl=>tl.to(o,{p:1,duration:d,ease},t)); };

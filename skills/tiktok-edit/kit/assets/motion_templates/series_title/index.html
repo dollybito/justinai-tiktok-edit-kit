@@ -23,10 +23,12 @@ $("#ks").textContent=(V.kicker??"SERIES").toUpperCase(); if(V.squares===false) d
 $("#l1").innerHTML=KIT.rich(V.line1??"Claude *Vỡ Lòng*").replace(/class="hl"/g,"");
 $("#l2").innerHTML=KIT.rich(V.line2??"Cho Dân Văn Phòng").replace(/<em[^>]*>/g,"<span>").replace(/<\/em>/g,"</span>");
 KIT.run(tl=>{
+  if(!V.open){   // mở đầu video thì thẻ có sẵn từ khung đầu
   tl.from("#card",{y:60,scale:.94,duration:.9,ease:KIT.smooth},0); tl.from("#card",{opacity:0,duration:.35,ease:"sine.inOut"},0);
   tl.from("#kick",{y:-30,opacity:0,duration:.85,ease:KIT.smooth},.2);
   tl.from("#l1 em",{backgroundSize:"0% 100%",clipPath:"inset(0 100% 0 0)",duration:.9,ease:KIT.smooth},.35);
   tl.from("#l2",{y:24,opacity:0,duration:.85,ease:KIT.smooth},.3);
+  }
   KIT.cue(0,"reveal","tiêu đề series");
 });
 </script></body></html>

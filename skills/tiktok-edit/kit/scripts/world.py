@@ -75,7 +75,7 @@ def ensure(P, g):
 def stage(P, g):
     """Dựng trang của đoạn, trả về thư mục."""
     code = absp(g["world"]).read_text(); fd, trk = faces(P, g) if re.search(r"\bface\(", code) else (None, [[0, 0]]); cl = clips(P, g); ws = words(P, g)
-    src = [(f.name, f.read_text()) for f in (WT / "pre.js", WT / "post.js", DR / "index.html", DR / "ink.js", DR / "hairline.js", TPL / "_shared/kit.js", KIT / "brand.json")]; d = R / ("world-" + _h(code, src, ws, trk, cl, str(fd), g["n"]))
+    src = [(f.name, f.read_text()) for f in (WT / "pre.js", WT / "post.js", DR / "index.html", DR / "ink.js", DR / "hairline.js", TPL / "_shared/kit.js", KIT / "brand.json")]; op = g["f0"] == 0; d = R / ("world-" + _h(code, src, ws, trk, cl, str(fd), g["n"], op))
     if (d / "index.html").exists(): return d
     d.mkdir(parents=True, exist_ok=True); rt.brand_files(d)
     for f in ("hairline.js", "ink.js"): shutil.copy(DR / f, d / f)
@@ -87,7 +87,7 @@ def stage(P, g):
     h, n = re.subn(r'const live=\(t,d,fn,ease="none"\)=>\{.*?\};\n', "const live=(t,d,fn)=>{ fn(0); LV.push([t,d,fn]); };\n", h, count=1)
     if n != 1: raise SystemExit("Template draw đã đổi, không ghép được cảnh world (live)")
     j = lambda x: json.dumps(x, ensure_ascii=False)
-    (d / "vars.js").write_text(f"window.VARS={{ink:true}};window.DUR={dur(g)};window.WORDS={j(ws)};window.TRK={j(trk)};window.CLIPS={j(cl)};" + (f"window.FACES={{dir:'../{fd.name}',n:{g['n']}}};" if fd else ""))
+    (d / "vars.js").write_text(f"window.VARS={{ink:true,open:{'true' if op else 'false'}}};window.DUR={dur(g)};window.WORDS={j(ws)};window.TRK={j(trk)};window.CLIPS={j(cl)};" + (f"window.FACES={{dir:'../{fd.name}',n:{g['n']}}};" if fd else ""))
     (d / "index.html").write_text(h + (WT / "pre.js").read_text() + "\n" + code + "\n" + (WT / "post.js").read_text() + "\n</script></body></html>"); return d
 
 def open_(pg, d):

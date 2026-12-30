@@ -11,7 +11,7 @@
     // êm kiểu Apple: vào nhẹ, nửa quãng đầu đi trong 1/4 thời gian, rồi chậm dần rất lâu tới khi dừng. Không bao giờ vượt đích
     smooth:x=>{if(x<=0)return 0;if(x>=1)return 1;let a=0,b=1,u=x;for(let i=0;i<30;i++){u=(a+b)/2;(3*(1-u)*(1-u)*u*.25+3*(1-u)*u*u*.08+u*u*u)<x?a=u:b=u}return 3*u*u-2*u*u*u},
     // cách hiện ra chung của mọi thứ: trôi lên một quãng ngắn và rõ dần
-    rise:(tl,el,at=0,o={})=>{const st=o.stagger||0;tl.from(el,{y:o.y??56,x:o.x||0,duration:o.dur||.9,stagger:st,ease:K.smooth},at);tl.from(el,{opacity:0,duration:o.fade||.42,stagger:st,ease:'sine.inOut'},at)},
+    rise:(tl,el,at=0,o={})=>{if(K.V.open&&at<.5)return; /* mở đầu video: chữ rõ ngay từ khung đầu, không hiện dần (Justin 31/12/2026) */ const st=o.stagger||0;tl.from(el,{y:o.y??56,x:o.x||0,duration:o.dur||.9,stagger:st,ease:K.smooth},at);tl.from(el,{opacity:0,duration:o.fade||.42,stagger:st,ease:'sine.inOut'},at)},
     cue:(t,type,desc)=>K.cues.push({t:+t.toFixed(3),type,desc:desc||''}),
     // Ô pixel xếp theo lưới. map: mảng chuỗi, 1 lime, 2 lime sáng, 3 lime nhạt (cả thiết kế chỉ 3 tông này), 5 là ô viền
     pixels(el,map,size){
@@ -32,7 +32,7 @@
     run(build){
       const tl=gsap.timeline({paused:true});
       const bg=K.full();
-      if(bg.length) tl.from(bg,{opacity:0,duration:.45,ease:'sine.inOut',stagger:{each:.014,from:'end'}},0);
+      if(bg.length&&!K.V.open) tl.from(bg,{opacity:0,duration:.45,ease:'sine.inOut',stagger:{each:.014,from:'end'}},0);
       build(tl);
       if(!K.V.full && K.V.exit!==false){
         tl.to('#stage',{y:-20,opacity:0,duration:.4,ease:'sine.inOut'},Math.max(0,K.D-.4));

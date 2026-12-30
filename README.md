@@ -28,6 +28,7 @@ Muốn lưu lên Google Drive cho nhẹ máy (chỉ Mac): nói **"nối Google D
 - **Chọn hướng trước**: Claude gửi 2 hướng kèm hình phác rồi mới vẽ.
 - **Tự kiểm tra thêm**: máy quay quá nhanh, chữ bị TikTok che, khung mặt đổi cỡ mà không nghe tiếng thì không cho giao.
 - Thêm tiếng riêng của mình (ví dụ gói Sonniss tự tải): `scripts/sfx_import.py`. Kho này không kèm tiếng Sonniss vì giấy phép không cho phát lại; không có thì tự dùng tiếng miễn phí có sẵn.
+- **3 giây đầu giữ người xem**: tiêu đề mở đầu rõ ngay từ khung hình đầu tiên, không hiện mờ dần; hình phải đổi ít nhất một lần trước giây thứ 3. Lúc dựng tự đo cả hai, chưa đạt thì báo lỗi.
 - **Quy tắc gọn lại**: 63 mục còn 40, chia theo nhóm, bỏ các ý cũ nói ngược ý mới. Cách vẽ ở `references/drawing.md`, giọng ở `references/voice.md`.
 - Cách viết: `skills/tiktok-edit/references/edit_styles.md`. Mẫu: `skills/tiktok-edit/kit/assets/motion_templates/_world/example.js`.
 
