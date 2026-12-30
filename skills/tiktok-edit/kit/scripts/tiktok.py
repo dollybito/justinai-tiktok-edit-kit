@@ -66,7 +66,7 @@ def edit(a):
     dr = set(q.pop("drop", [])); sp = q.pop("split", []); p["segments"] = S = [g for i, g in enumerate(S, 1) if i not in dr]
     for k, v in q.items():
         if k in ("caption_fix", "sfx_swaps"): p.setdefault(k, {}).update(v)
-        elif k in ("overlays", "keywords", "caption_breaks", "sfx", "logo", "segments", "speed", "isolate"): p[k] = v
+        elif k in ("overlays", "keywords", "caption_breaks", "sfx", "logo", "segments", "speed", "isolate", "studio"): p[k] = v
         else: raise SystemExit(f"Không hiểu mục '{k}'")
     for x in sp:
         P = Plan(p); i = P.ref(x); w = P.words[i]; t = round((P.words[i - 1]["e"] + w["s"]) / 2, 3) if i and w["s"] - P.words[i - 1]["e"] < .4 else round(w["s"] - .05, 3)
@@ -85,7 +85,7 @@ def edit(a):
 def board(a):
     """Bảng hình để người dùng duyệt. Chưa dựng video."""
     for l in sh("storyboard.py"):
-        if any(x in l for x in ("NGOÀI VÙNG", "TAY CHÂN", "THIẾU", "Bảng hình")): print(l)
+        if any(x in l for x in ("NGOÀI VÙNG", "TAY CHÂN", "THIẾU", "MÁY QUAY", "Bảng hình")): print(l)
     for k, r, n, v in __import__("archive").reused(): print(f"LẶP HÌNH  cảnh {k} giống {r}% cảnh {n} của video {v}: nghĩ hình mới")
 
 TRY = WORK / "ban_thu.mp4"; DONE = WORK / "delivered"   # bản thử luôn ghi đè; delivered chỉ giữ kịch bản (vài KB) của các bản đã đưa người dùng

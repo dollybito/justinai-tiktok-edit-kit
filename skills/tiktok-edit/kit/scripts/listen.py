@@ -26,8 +26,7 @@ if __name__ == "__main__":
         from transcribe import norm as nw
         B = load(WORK / "build.json"); m = difflib.SequenceMatcher(None, wanted(B), [nw(w) for w in hear(sys.argv[2], spans(B))], autojunk=False).ratio()
         save(WORK / "listen_control.json", {"match": round(m, 4), "cuts": [[g["start"], g["end"]] for g in B["segments"]]}); print(f"tiếng gốc khớp {m*100:.1f}%"); raise SystemExit
-    from faster_whisper import WhisperModel
-    x = read_audio(sys.argv[1], 16000); m = WhisperModel("large-v3", device="cpu", compute_type="int8", cpu_threads=5); out = []
+    x = read_audio(sys.argv[1], 16000); m = whisper_model("large-v3"); out = []
     for a, b in json.loads(sys.argv[2]):
         y = np.concatenate([np.zeros(4800, np.float32), x[int(a * 16000):int(b * 16000)], np.zeros(8000, np.float32)])
         s, _ = m.transcribe(y, language="vi", beam_size=1, temperature=0, condition_on_previous_text=False, initial_prompt="Claude, Haiku, Sonnet, Opus, Fable, model, token, hạn mức, Effort.")

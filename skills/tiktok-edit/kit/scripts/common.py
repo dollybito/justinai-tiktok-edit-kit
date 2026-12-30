@@ -87,3 +87,11 @@ def smooth(x):
         if .75 * (1 - u) ** 2 * u + .24 * (1 - u) * u * u + u ** 3 < x: a = u
         else: b = u
     return 3 * u * u - 2 * u ** 3
+
+def whisper_model(name="large-v3", threads=None):
+    """Bộ nhận diện lời nói. Mac chip Apple: chạy bằng GPU (nhanh gấp nhiều lần, cùng model); máy khác hoặc GPU lỗi thì chạy CPU."""
+    from faster_whisper import WhisperModel
+    if IS_MAC:
+        try: return WhisperModel(name, device="mps", compute_type="float16")
+        except Exception: pass
+    return WhisperModel(name, device="cpu", compute_type="int8", cpu_threads=threads or max(4, (os.cpu_count() or 8) - 2))

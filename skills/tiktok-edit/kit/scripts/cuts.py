@@ -48,7 +48,7 @@ def jumps(f, B, T):
         F = []
         for k in (round(t * FPS) - 2, round(t * FPS) + 1):
             p = subprocess.run([FFMPEG, "-v", "error", "-ss", f"{(k + .1) / FPS:.4f}", "-i", str(f), "-frames:v", "1", "-vf", "scale=540:960", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
-            if len(p) == 540 * 960 * 3: F.append(faces(np.frombuffer(p, np.uint8).reshape(960, 540, 3).copy()))
+            if len(p) == 540 * 960 * 3: F.append([q for q in faces(np.frombuffer(p, np.uint8).reshape(960, 540, 3).copy()) if a["view"] != "cutout" or q[1] > .667])   # cảnh có dải người ở đáy: bỏ qua mặt nhân vật vẽ phía trên
         if len(F) == 2 and all(F):
             (x, y, w, _), (x2, y2, w2, _) = F[0][0], F[1][0]; r.append((t, round(float(np.hypot((x2 - x) * 540, (y2 - y) * 960) / (w * 540)), 2)))
     return r

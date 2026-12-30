@@ -14,14 +14,23 @@ Claude tự làm hết. Lần đầu tải khoảng 3 GB và mất 10 đến 30 
 ## Dùng
 1. Mở thư mục làm việc vừa cài (mặc định `Claude Code/Video Editor` trong thư mục người dùng) bằng Claude Code.
 2. Thả video quay mặt vào `input_raw/`. Hình, clip tự chuẩn bị thì vào `input_raw/source/`.
-3. Nói: **"edit video TikTok"**. Claude dựng, tự kiểm tra rồi gửi một bản kèm thumbnail.
+3. Nói: **"edit video TikTok"**. Claude gửi 2 hướng kèm hình phác để chọn, rồi bảng hình từng cảnh để duyệt, sau đó dựng, tự kiểm tra và gửi một bản kèm thumbnail. Muốn nhanh thì nói **"làm luôn"**.
 4. Góp ý theo giây ("giây 12 chữ to hơn"). Ưng rồi thì nói **"chốt video này"**.
 
 Video xong nằm trong `output_final/`, chia theo tháng.
 
 Muốn lưu lên Google Drive cho nhẹ máy (chỉ Mac): nói **"nối Google Drive giúp tôi"**. Từ đó mỗi lần chốt, Claude đưa hết lên Drive, so từng file; bạn cho phép thì mới xoá file nặng trên máy.
 
-## Mới (25/12/2026)
+## Mới (31/12/2026): cách dựng mới
+- **Cảnh nối liền có máy quay**: các hình vẽ nằm trong một không gian, máy quay đi êm từ chỗ này sang chỗ khác. Không nghiêng, không rung.
+- **Khung mặt linh hoạt**: vòng tròn to, bung kín màn hình ở câu quan trọng; đổi được sang màn hình điện thoại, cửa sổ, khung tranh.
+- **Tiếng nhiều lớp**: lệch trái phải theo hình, khung mặt bung hay thu luôn có tiếng.
+- **Chọn hướng trước**: Claude gửi 2 hướng kèm hình phác rồi mới vẽ.
+- **Tự kiểm tra thêm**: máy quay quá nhanh, chữ bị TikTok che, khung mặt đổi cỡ mà không nghe tiếng thì không cho giao.
+- Thêm tiếng riêng của mình (ví dụ gói Sonniss tự tải): `scripts/sfx_import.py`. Kho này không kèm tiếng Sonniss vì giấy phép không cho phát lại; không có thì tự dùng tiếng miễn phí có sẵn.
+- Cách viết: `skills/tiktok-edit/references/edit_styles.md`. Mẫu: `skills/tiktok-edit/kit/assets/motion_templates/_world/example.js`.
+
+## Đã có từ 25/12/2026
 - **Vùng an toàn**: có số đo chỗ giao diện TikTok che; cảnh toàn màn hình dời xuống dưới thanh menu; lúc dựng tự báo khi chữ rơi vào chỗ bị che. Xem `skills/tiktok-edit/references/vung_an_toan.md`.
 - **Màn hình demo**: một cách làm chung cho mọi demo. Không đóng khung, phần hở lấy đúng màu màn hình đang quay, dải bước nằm ngay dưới.
 - **Chốt video**: có thể tự đưa hết lên Google Drive, so khớp từng file, rồi mới xoá file nặng trên máy. Sửa video cũ thì tự lấy về. Tuỳ chọn, chỉ Mac.
@@ -50,6 +59,7 @@ Muốn lưu lên Google Drive cho nhẹ máy (chỉ Mac): nói **"nối Google D
 
 ## Giấy phép phần bên ngoài
 - Font Plus Jakarta Sans: SIL Open Font License 1.1 (`LICENSES/OFL-PlusJakartaSans.txt`).
+- Font JetBrains Mono (chữ trên thumbnail): SIL Open Font License 1.1 (`OFL.txt` trong `skills/tiktok-edit/kit/assets/brand_kit/fonts_mono`).
 - Hairline (Lucas Marques): MIT, file `LICENSE` trong từng Skill.
 - Mô hình MediaPipe (BlazeFace, Selfie Multiclass) của Google: Apache 2.0.
 - Kho âm thanh `sound-effects` (Barty-Bart/motion-graphics) tải lúc cài, âm thanh CC0, không đóng gói sẵn ở đây.

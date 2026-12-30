@@ -1,0 +1,78 @@
+{
+ "speed": 1.0,
+ "isolate": false,
+ "logo": false,
+ "keywords": [
+  "Khám phá",
+  "Artifacts",
+  "website",
+  "trò chơi",
+  "ngay",
+  "chia sẻ"
+ ],
+ "caption_fix": {},
+ "caption_breaks": [
+  1,
+  4,
+  6,
+  8,
+  11,
+  14,
+  18,
+  21,
+  23,
+  26,
+  29,
+  32,
+  40,
+  43,
+  47,
+  49,
+  52,
+  54,
+  56,
+  59,
+  61,
+  64,
+  65,
+  69,
+  71,
+  74,
+  76,
+  80,
+  83,
+  87,
+  91,
+  94,
+  97,
+  99,
+  101,
+  104,
+  107
+ ],
+ "sfx": [],
+ "sfx_swaps": {},
+ "overlays": [],
+ "segments": [
+  {
+   "start": 0,
+   "end": 20.333,
+   "view": "world",
+   "world": "workspace/draw/01_mot_the_gioi.js",
+   "clips": {
+    "demo": {
+     "file": "workspace/demo/a_explore.mp4",
+     "start": 0,
+     "at": 2.3,
+     "dur": 4.6,
+     "crop": [
+      0,
+      130,
+      1080,
+      840
+     ]
+    }
+   }
+  }
+ ]
+}

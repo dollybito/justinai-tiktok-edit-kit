@@ -87,6 +87,10 @@ for g in pipe(["-f", "lavfi", "-i", f"color=black:s={W}x{H}:r=6:d={dv:.3f}", "-v
 ck("Phụ đề trong vùng an toàn", bb[0] >= SAFE["x0"] and bb[1] >= SAFE["y0"] and bb[2] <= SAFE["x1"] and bb[3] <= SAFE["y1"], f"x {bb[0]}-{bb[2]} (cho phép {SAFE['x0']}-{SAFE['x1']}), y {bb[1]}-{bb[3]} (cho phép {SAFE['y0']}-{SAFE['y1']})")
 un = [(o["template"], o["unsafe"][0]["text"]) for o in B["overlays"] if o["unsafe"]]; ck("Thẻ và chữ động trong vùng an toàn", not un, "; ".join(f"{a}: {b}" for a, b in un) or f"{len(B['overlays'])} thẻ")
 jt = B.get("limbs", []); ck("Tay chân nhân vật đúng khớp", not jt, "; ".join(jt[:4]))
+if wd := B.get("world"):   # cảnh liền có máy quay: đi chậm, nghỉ đủ cho đỡ mỏi mắt (Justin 31/12/2026)
+    bad = [f"đoạn {q['seg']} {x}" for q in wd for x in q["calm"]]; ck("Máy quay êm, không mỏi mắt", not bad, "; ".join(bad[:4]) or "; ".join(q["note"] for q in wd))
+    hs = [h for q in wd for h in q.get("heard", [])]; ck("Khung mặt bung, thu có tiếng nghe rõ", all(h[2] > -34 for h in hs), "; ".join(f"giây {h[0]:.1f} {h[2]} dB" for h in hs) or "khung mặt không đổi cỡ")
+    un = [x for q in wd for x in q["unsafe"]]; ck("Chữ trong cảnh liền không bị TikTok che", not un, "; ".join(un[:4]))
 # Bố cục như thiết kế web: lớp chữ và hình không chồng nhau, không dí sát nhau, đồ hoạ chừa khoảng thở phía trên đầu (Justin 22/12/2026)
 HEAD_TOP = 1152;   # mép trên phụ đề cảnh có mặt: đồ hoạ dừng ở y 1111, dải người nói ở y 1280
 GAP_HEAD, GAP_ITEM = 40, 32 # GAP_HEAD, GAP_ITEM = 48, 32
@@ -124,15 +128,16 @@ if "--listen" in sys.argv:
 e = subprocess.run([FFMPEG, "-nostats", "-i", str(f), "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr.split("Integrated loudness:")[1]; lu = float(re.search(r"I:\s+(-?[\d.]+)", e)[1]); tp = float(re.search(r"Peak:\s+(-?[\d.]+)", e)[1])
 ck("Âm lượng giọng", -18 <= lu <= -13 and tp <= -.8, f"{lu} LUFS, đỉnh {tp} dB")
 lv = [s["db"] for s in B["sfx"] if s.get("file")]; ck("SFX trong mức -14 đến -18 dB", all(-18 <= x <= -14 for x in lv), f"{len(lv)} tiếng, {min(lv)} đến {max(lv)} dB" if lv else "không có tiếng nào")
+if (k_ := len({round(s["t"] * 2) for s in B["sfx"] if s.get("file")}) / dv) > 1: print(f"  Tiếng dày: {k_:.1f} thời điểm có tiếng mỗi giây (nên thêm khoảng lặng, dưới 1)")
 long = [(g["i"] + 1, round(g["end"] - g["start"], 1)) for g in B["segments"] if g["end"] - g["start"] > 3.6]; hid = [(o["at"], o["at"] + o["dur"]) for o in B["overlays"] if o.get("hide") and o["template"] != "hook_title"]
-cut = [g["f0"] / FPS for g in B["segments"] if not any(a < g["f0"] / FPS < b for a, b in hid)] + [o["at"] + c["t"] for o in B["overlays"] for c in o["cues"]] + [o["at"] for o in B["overlays"]] + [o["at"] + o["dur"] for o in B["overlays"]] + [dv]; cut = sorted(set(min(c, dv) for c in cut))
+cut = [g["f0"] / FPS for g in B["segments"] if not any(a < g["f0"] / FPS < b for a, b in hid)] + [o["at"] + c["t"] for o in B["overlays"] for c in o["cues"]] + [o["at"] for o in B["overlays"]] + [o["at"] + o["dur"] for o in B["overlays"]] + [s["t"] for s in B["sfx"] if s["id"].startswith("w")] + [dv]; cut = sorted(set(min(c, dv) for c in cut))
 gap = max((b - a, a) for a, b in zip(cut, cut[1:])); print(f"  Nhịp: lâu nhất không đổi hình {gap[0]:.1f}s, từ giây {gap[1]:.1f}" + (" (nên thêm thẻ, zoom hoặc B-roll)" if gap[0] > 3.4 else ""))
 
 # Bảng khung hình để Claude tự nhìn lại
 # mỗi cảnh, mỗi thẻ một khung; --at 8 12 thì chỉ xem quanh các giây đó
 if AT: M = [min(dv - .05, max(0, x + d)) for x in AT for d in (-.4, 0, .6)]
 else:
-    M = sorted([(g["f0"] + g["n"] / 2) / FPS for g in B["segments"]] + [o["at"] + o["dur"] * .75 for o in B["overlays"]]); M = [t for i, t in enumerate(M) if not i or t - M[i - 1] > .35]
+    M = sorted([(g["f0"] + g["n"] / 2) / FPS for g in B["segments"] if g.get("view") != "world"] + [(g["f0"] + x) / FPS for g in B["segments"] if g.get("view") == "world" for x in range(20, g["n"], 45)] + [o["at"] + o["dur"] * .75 for o in B["overlays"]]); M = [t for i, t in enumerate(M) if not i or t - M[i - 1] > .35]
     if len(M) > 24: M = [M[round(i * (len(M) - 1) / 23)] for i in range(24)]
 T = []
 for t in M:

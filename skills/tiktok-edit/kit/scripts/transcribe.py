@@ -13,9 +13,8 @@ FILLER = {"ờ", "ờm", "ừm", "ừ", "ơ", "à", "ờ", "ừa", "hờ", "ưm"
 GAP = 0.4   # khoảng lặng dài hơn mức này thì cắt
 
 def whisper(path, model, lang):
-    from faster_whisper import WhisperModel
     g = (KIT / "glossary.txt").read_text().strip()
-    m = WhisperModel(model, device="cpu", compute_type="int8", cpu_threads=max(4, (os.cpu_count() or 8) - 2))
+    m = whisper_model(model)
     segs, info = m.transcribe(read_audio(path, 16000), language=None if lang == "auto" else lang, word_timestamps=True, beam_size=5,
                               vad_filter=True, vad_parameters=dict(min_silence_duration_ms=400, speech_pad_ms=200),
                               condition_on_previous_text=False, hotwords=g[:600],

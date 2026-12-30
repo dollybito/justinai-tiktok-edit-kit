@@ -2,7 +2,7 @@
 
   python scripts/join_takes.py workspace/takes/pick.json --audio     # chỉ làm giọng, in số đo
   python scripts/join_takes.py workspace/takes/pick.json             # ra input_raw/camera_ghep.mp4
-pick.json: {"rotate": 2, "clips": [["MVI_7733.MP4", 37.4, 47.9], ...]}   (rotate 2: xoay ngược kim đồng hồ 90 độ, 1: xuôi, 0: không)
+pick.json: {"rotate": 2, "clips": [["MVI_7733.MP4", 37.4, 47.9], ...]}   (rotate 2: xoay ngược kim đồng hồ 90 độ, 1: xuôi, 0: không; "wide": true là quay ngang, giữ khổ 1920x1080)
 Giọng mỗi file: vá chỗ vỡ tiếng, lọc ồn nền, tách vang phòng, chỉnh âm sắc về cùng một mẫu, dịu tiếng xì, hạ hơi thở, đưa về cùng độ to.
 Bản ghép đã sạch: chạy tiếp start --raw-audio và đặt "isolate": false trong plan để không lọc hai lần."""
 import sys
@@ -51,14 +51,14 @@ def stats(x): e = _frames(x, SR); return float(np.percentile(e, 10)), float(np.p
 
 EB = [80, 125, 200, 315, 500, 800, 1250, 2000, 3150, 5000, 8000, 12000, 16000]
 TG = [-24, -9, -6.5, -5, -6, -8.5, -8, -9.5, -12, -16.5, -23, -33]   # âm sắc giọng thu gần micro: đủ dải cao nên nghe thoáng, không bị bịt
-FLOOR = .12   # giữ lại 12% hơi phòng thật, nhờ vậy giọng không bị "lọc", không có khoảng câm giữa các chữ (Justin 24/12/2026)
+FLOOR, DRY = .06, 1.3   # giữ 6% hơi phòng thật, hạ đuôi vang mạnh tay hơn 1.3 lần: Justin 27/12/2026 chê bản .12 và 1.0 còn hơi vang. .03 và 1.6 thì dễ khô, bí
 def ltas(x):
     e = _frames(x, SR); w = int(SR * .03); k = np.repeat(e > np.percentile(e, 55), w); fr, p = welch(x[:len(k)][k], SR, nperseg=4096); r = 10 * np.log10(p[(fr >= 300) & (fr < 3000)].sum())
     return np.array([10 * np.log10(p[(fr >= a) & (fr < b)].sum() + 1e-15) - r for a, b in zip(EB, EB[1:])])
 def natural(w, i):
     """Giọng thật (w, đã khử vang) được hạ vang theo bản tách giọng (i) như một bộ chỉnh âm lượng mềm theo từng dải, thay vì lấy thẳng bản tách (nghe méo, bí)."""
     from scipy.ndimage import uniform_filter
-    A, B = stft(w[None])[0], stft(i[None])[0]; G = np.maximum(uniform_filter(np.minimum(np.abs(B) / (np.abs(A) + 1e-9), 1.2), (3, 5)), FLOOR)
+    A, B = stft(w[None])[0], stft(i[None])[0]; g = np.minimum(np.abs(B) / (np.abs(A) + 1e-9), 1.2); G = np.maximum(uniform_filter(np.where(g < 1, g ** DRY, g), (3, 5)), FLOOR)
     m = np.clip((np.arange(513) * SR / 1024 - 4000) / 3000, 0, 1); return istft(G * A * (1 - m) + (B + FLOOR * .5 * A) * m, len(w)).astype(np.float32)   # trên 4-7 kHz lấy bản tách để không kéo theo tiếng xì
 def shape(x, k=.85, mx=10):
     from scipy.ndimage import gaussian_filter1d
@@ -107,10 +107,11 @@ def morph(A, B, u):
 ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "13", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
 def video(k, J):
     """Một clip: giữ đúng các khúc trong cuts. Mặc định đúng màu lúc quay; pick.json có "grade": {"file": gamma} thì chỉnh sáng nhẹ cho các lần quay đều nhau (Justin 24/12/2026: chỉnh nhẹ, không quá tối, không quá sáng)."""
-    n, a, b = J["clips"][k]; C = J["cuts"][k]; V = {0: "", 1: "transpose=1,", 2: "transpose=2,"}[J.get("rotate", 0)]; out = T / f"part_{k}.mp4"; w, h = 1080, 1920; F = 25; gm = J.get("grade", {}).get(n); gr = f",lutrgb=r='255*pow(val/255,1/{gm})':g='255*pow(val/255,1/{gm})':b='255*pow(val/255,1/{gm})',hue=s=1.05" if gm else ""
+    n, a, b = J["clips"][k]; a = round(a * 25) / 25; C = J["cuts"][k]; V = {0: "", 1: "transpose=1,", 2: "transpose=2,"}[J.get("rotate", 0)]; out = T / f"part_{k}.mp4"; w, h = (1920, 1080) if J.get("wide") else (1080, 1920); F = 25; gm = J.get("grade", {}).get(n); gr = f",lutrgb=r='255*pow(val/255,1/{gm})':g='255*pow(val/255,1/{gm})':b='255*pow(val/255,1/{gm})',hue=s=1.05" if gm else ""
     rd_ = subprocess.Popen([FFMPEG, "-v", "fatal", "-ss", f"{a:.3f}", "-t", f"{b - a + .3:.3f}", "-i", str(SRC / n), "-an", "-vf", f"{V}scale={w}:{h}:in_color_matrix=bt709,fps={F}{gr}", "-pix_fmt", "bgr24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
     wr = subprocess.Popen([FFMPEG, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(F), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", *ENC, str(out)], stdin=subprocess.PIPE)
-    R_ = [(round((x - a) * F), round((y - a) * F)) for x, y in C]; buf = []; i = 0; N = 2; total = 0; last = None   # N khung mỗi bên chỗ cắt được vẽ lại
+    R_ = [(p, p + round((y - x) * F)) for x, y in C for p in [round((x - a) * F)]]   # số khung bằng đúng số khung tiếng, nếu không môi lệch dần
+    buf = []; i = 0; N = 2; total = 0; last = None   # N khung mỗi bên chỗ cắt được vẽ lại
     def flush(L):
         nonlocal total
         for f in L: wr.stdin.write(f.tobytes()); total += 1
@@ -129,6 +130,15 @@ def video(k, J):
         flush(buf); buf = cur
     flush(buf); rd_.kill(); wr.stdin.close(); wr.wait(); assert total == sum(y - x for x, y in R_), (k, total); return total
 
+def room(J, n, db=-62.0):
+    """Hơi phòng rất nhỏ, đều suốt video, lấy đúng âm sắc khúc yên nhất lúc quay: khoảng lặng không im bặt nên giọng không nghe như bị ngắt (Justin 29/12/2026)."""
+    best = None; h = SR // 20
+    for name in dict.fromkeys(c[0] for c in J["clips"]):
+        x = read_audio(SRC / name, SR); e = np.sqrt((x[:len(x) // h * h].reshape(-1, h) ** 2).mean(1)); m = [e[k:k + 16].max() for k in range(len(e) - 16)]; k = int(np.argmin(m))
+        if best is None or m[k] < best[0]: best = (m[k], x[k * h:(k + 16) * h])
+    A = np.sqrt(np.mean(np.abs(stft(best[1][None])[0]) ** 2, 0)); r = np.random.default_rng(1); Z = stft(r.standard_normal(n).astype(np.float32)[None])[0]
+    y = istft(Z * A[None], n).astype(np.float32); return y * 10 ** (db / 20) / np.sqrt((y ** 2).mean())
+
 if __name__ == "__main__":
     J = load(sys.argv[1]); C = J["clips"]; J.setdefault("cuts", [[[a, a + round((b - a) * 25) / 25]] for _, a, b in C])
     if "--part" in sys.argv: print(video(int(sys.argv[-1]), J)); raise SystemExit(0)
@@ -136,11 +146,11 @@ if __name__ == "__main__":
     if "--audio" in sys.argv: raise SystemExit(0)
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(4) as ex: ns = list(ex.map(lambda k: int(run([sys.executable, __file__, sys.argv[1], "--part", str(k)]).split()[-1]), range(len(C))))
-    parts, k = [], round(.006 * SR); t = 0
+    k = round(.025 * SR); N = sum(ns) * SR // 25; y = np.zeros(N + 2 * k, np.float32); o = k; t = 0; u = np.sin(np.linspace(0, np.pi / 2, 2 * k)) ** 2   # nối mềm: hai bên chồng nhau 50 ms, tổng luôn bằng 1 nên không hụt, không bụp
     for i, (n, a, b) in enumerate(C):
         x = rd(clean(n)); print(f"  {t:6.2f}s  {n}  {ns[i] / 25:.2f}s"); t += ns[i] / 25
         for s, e in J["cuts"][i]:
-            y = x[round(s * SR):round(s * SR) + round((e - s) * 25) * SR // 25].copy(); y[:k] *= np.linspace(0, 1, k); y[-k:] *= np.linspace(1, 0, k); parts.append(y)
-    w = T / "voice_join.wav"; sf.write(w, np.concatenate(parts), SR, subtype="PCM_24"); out = INPUT / "camera_ghep.mp4"; ls = T / "parts.txt"; ls.write_text("".join(f"file 'part_{i}.mp4'\n" for i in range(len(C))))
+            n_ = round((e - s) * 25) * SR // 25; p = np.pad(x, k)[round(s * SR):round(s * SR) + n_ + 2 * k].copy(); p[:2 * k] *= u; p[-2 * k:] *= u[::-1]; y[o - k:o - k + len(p)] += p; o += n_
+    w = T / "voice_join.wav"; y = y[k:k + N]; sf.write(w, y + room(J, len(y)), SR, subtype="PCM_24"); out = INPUT / "camera_ghep.mp4"; ls = T / "parts.txt"; ls.write_text("".join(f"file 'part_{i}.mp4'\n" for i in range(len(C))))
     run([FFMPEG, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", ls, "-i", w, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", out]); [(T / f"part_{i}.mp4").unlink() for i in range(len(C))]; ls.unlink()
     print(f"Xong: {rel(out)}, {t:.2f}s")

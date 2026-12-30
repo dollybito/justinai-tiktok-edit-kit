@@ -30,9 +30,15 @@ def scenes(P):
         G = [g for g in P.seg if g.get("view") == "screenfull" and s[0] - .1 <= g["f0"] / FPS < s[0] + s[1] - .1]
         if len(G) < 2: res.append(s); continue
         for g in G: a, n = g["f0"] / FPS, g["n"] / FPS; res.append([a, n, [q for q in s[2] if q[0] < a + n - .1 and q[0] + q[1] > a + .1]])
-    return res
+    for g in P.seg:   # đoạn world: mỗi shot() trong file cảnh là một khung
+        if g.get("view") != "world": continue
+        a, n = g["f0"] / FPS, g["n"] / FPS; res = [s for s in res if s[2] or s[0] + s[1] <= a + .1 or s[0] >= a + n - .1]; T = B.world.info(P, g)["shots"]; E = [0] + [(x[0] + y[0]) / 2 for x, y in zip(T, T[1:])] + [n]
+        res += [[a + E[i], E[i + 1] - E[i], [], (g, t, d)] for i, (t, d) in enumerate(T)]
+    return sorted(res, key=lambda s: s[0])
 
 def shot(P, s):
+    if len(s) > 3:
+        g, t, _ = s[3]; I = B.world.info(P, g); im = B.world.one(P, g, min(g["n"] - 1, round(t * FPS))); return cv2.resize(im, (CW, CH), interpolation=cv2.INTER_AREA), [], I["limbs"] if t == I["shots"][0][0] else []
     at, dur, L = s; o0 = L[0][3] if L else {}; t = min(P.total - .05, at + (o0.get("board") or min(dur * .9, max(dur - .5, dur * .6)))); f = min(P.n - 1, round(t * FPS))
     g = next(g for g in P.seg if g["f0"] <= f < g["f0"] + g["n"]); im = next(B.segment_frames(P, g, None, f - g["f0"])).copy(); bad = []; limbs = []
     for a, d_, k, o in L:
@@ -52,6 +58,7 @@ def said(P, at, dur):
 MAXGAP = 3.0   # quá số giây này mà hình không có gì thay đổi thì nhắc
 def action(P, s):
     """(đang làm gì, [(giây trong cảnh, điều thay đổi)], lời nhắc) của một cảnh có hình vẽ; cảnh khác thì trả về None."""
+    if len(s) > 3: return s[3][2], [], [] if s[3][2] else ["thiếu lời tả trong shot()"]
     L = [q for q in s[2] if q[3]["template"] == "draw"]
     if not L: return None
     doing, beats, miss = [], [], []
@@ -91,4 +98,4 @@ if __name__ == "__main__":
             print(f"{n}. {s[0]:.1f}s dài {s[1]:.1f}s", "thẻ " + ",".join(str(q[2]) for q in s[2]) if s[2] else "chỉ có người nói", "| NGOÀI VÙNG: " + str(bad) if bad else ""); joints.report(f"cảnh {n}", limbs)
             if ac and ac[2]: print(f"cảnh {n} THIẾU: " + "; ".join(ac[2]))
         f = WORK / f"storyboard{'' if not pg_ else '_' + str(pg_ // per + 1)}.jpg"; im.save(f, quality=88); files.append(rel(f))
-    rt.close_browser(); print("Bảng hình:", ", ".join(files))
+    B.world.report(P); rt.close_browser(); print("Bảng hình:", ", ".join(files))

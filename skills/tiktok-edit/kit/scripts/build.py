@@ -8,9 +8,10 @@ import cv2, numpy as np
 from common import *
 import zones
 from media import scene_at, voice_path
-import captions, joints, reframe, sfx, source, transitions
+import captions, joints, reframe, sfx, source, studio, transitions
 import compose as cp
 import render_template as rt
+import world
 
 BG = tuple(int(COL["bg"][i:i + 2], 16) for i in (5, 3, 1))
 HEAD_TOP, CHIN = int(os.environ.get("HEAD_TOP", 716)), 600   # đỉnh đầu người tách nền ở y 716, đầu tới cằm khoảng 600px: đủ to để khung quay phủ hết bề ngang, không mất tay (Justin 23/12/2026)
@@ -46,8 +47,10 @@ class Plan:
         s.p = p; s.ing = load(WORK / "ingest.json"); s.tr = load(WORK / "transcript.json")
         s.words = [w for g in s.tr["segments"] for w in g["words"]]
         f = 0; s.seg = []; s.sp = float(p.get("speed", .98))   # tốc độ lời nói, mặc định 0.98 (Justin 24/12/2026), giữ cao độ
+        r0 = r1 = 0   # đoạn nối liền nhau: làm tròn theo cả mạch, không cộng dồn sai số (Justin 29/12/2026: giọng bị khựng ở chỗ chuyển cảnh)
         for i, g in enumerate(p["segments"]):
-            n = max(1, round((g["end"] - g["start"]) / s.sp * FPS))
+            if not i or abs(p["segments"][i - 1]["end"] - g["start"]) > 1e-3: r0, r1 = g["start"], f
+            n = max(1, r1 + round((g["end"] - r0) / s.sp * FPS) - f)
             s.seg.append(dict(g, i=i, f0=f, n=n)); f += n
         s.n = f; s.total = f / FPS; s.fix = {}
         for k, v in p.get("caption_fix", {}).items():   # khoá là số thứ tự từ, hoặc chính cụm từ nghe sai (sửa mọi chỗ)
@@ -164,6 +167,10 @@ def demo_frame(c, p, prev=None):
 
 def segment_frames(P, g, logo, only=None, behind=()):
     v = g.get("view", "face"); n = g["n"]; R = {}; sp = P.sp
+    if v == "world":   # một thế giới liền, máy quay đi giữa các trạm (Justin 31/12/2026)
+        if only is not None: yield world.one(P, g, only)
+        else: yield from world.frames(P, g)
+        return
     cut = v in ("cutout", "screencard")   # người đã tách nền, đặt trên nền thương hiệu
     if v in ("face", "split", "cutout", "screencard"): R["face"] = src_info(P, g, "face")
     if v in ("screen", "split"): R["screen"] = src_info(P, g, "screen")
@@ -177,6 +184,7 @@ def segment_frames(P, g, logo, only=None, behind=()):
     pick = mk = None; mask = rounded(PANEL[2], PANEL[3]); bgn = g.get("bg", "grid"); bgc = cp.bg_image(bgn) if bgn in cp.BGIMG and cut else cp.BGS.get(bgn, cp.BGS["ivory"])   # cảnh đồ hoạ toàn màn hình vẫn nền trơn
     ms = cp.Masker(f"{sig(absp(R['face'][0]['file']))}|{R['face'][1]:.4f}|{n}|{sp}") if cut else None
     nxt = next((x for x in P.seg if x["f0"] > g["f0"]), None)
+    st = float(P.p.get("studio", 1)) if ms else 0; sr = studio.ref(studio.takes(R["face"][0]["file"]), R["face"][1]) if st else None   # màu studio ấm, đo riêng từng lần quay (Justin 27/12/2026)
     fade_out = cut and g.get("person_out", nxt is not None and nxt.get("view") == "card")
     prv = next((x for x in reversed(P.seg) if x["f0"] < g["f0"]), None); slide_in = cut and prv is not None and prv.get("view") == "card"
     for i in range(n):
@@ -192,6 +200,7 @@ def segment_frames(P, g, logo, only=None, behind=()):
                 im = L.frame(g["f0"] + i)
                 if im is not None: cp.blend(c, im)
             im = fr["face"]; ih, iw = im.shape[:2]; m = ms.get(i, im)
+            if st: im = studio.grade(im, m, [float(reframe.at(tk["face"], R["face"][1] + i * sp / FPS, k)) for k in (1, 2)], sr, st)
             if i == 0 or "fit" not in rd_: rd_["fit"] = person_fit(P, tk["face"], iw, ih, R["face"][1])
             s_, x_, y_, junk = rd_["fit"]
             # demo (screencard): màn hình đúng tỉ lệ 3840x1990 ở trên (1080x560), dải bước ngay dưới, người đứng thấp hơn ở dưới (Justin 22/12/2026)
@@ -264,14 +273,16 @@ def isolate(raw, x, mix=90):
 def voice(P):
     """Cắt ghép giọng nói chính xác tới từng mẫu âm thanh, rồi chuẩn hoá độ to."""
     sp = P.sp; x = np.zeros(round(P.n * SPF * sp) + SR, np.float32); cache = {}; k = 240
+    runs = []   # các đoạn nối liền nhau trong cùng một file: chép tiếng một mạch, không hụt hay lặp ở chỗ chuyển cảnh
     for g in P.seg:
+        q = runs[-1] if runs else None
+        if q and abs(q["end"] - g["start"]) < 1e-3 and scene_at(P.ing, q["start"]) is scene_at(P.ing, g["start"]): q["end"] = g["end"]; q["n"] += g["n"]
+        else: runs.append(dict(start=g["start"], end=g["end"], f0=g["f0"], n=g["n"]))
+    for g in runs:
         sc = scene_at(P.ing, g["start"]); f = voice_path(sc["sources"][sc["master"]])   # giọng đã lọc tạp âm ở Bước 1
         if f not in cache: cache[f] = read_audio(f)
         a = round((g["start"] - sc["t0"]) * SR); s = cache[f][max(0, a):a + round(g["n"] * SPF * sp)].copy()
-        i = g["i"]; joined = lambda a, b: abs(a["end"] - b["start"]) < 1e-3 and scene_at(P.ing, a["start"]) is scene_at(P.ing, b["start"])
-        if len(s) > 2 * k:   # chỉ làm mờ mép ở chỗ thật sự cắt tiếng
-            if not (i and joined(P.seg[i - 1], g)): s[:k] *= np.linspace(0, 1, k)
-            if not (i + 1 < len(P.seg) and joined(g, P.seg[i + 1])): s[-k:] *= np.linspace(1, 0, k)
+        if len(s) > 2 * k: s[:k] *= np.linspace(0, 1, k); s[-k:] *= np.linspace(1, 0, k)   # chỉ làm mờ mép ở chỗ thật sự cắt tiếng
         o = round(g["f0"] * SPF * sp); x[o:o + len(s)] = s
     for t in P.p.get("declick", []):   # gai tiếng "bụp" rất ngắn: giây trong video gốc, tự tìm đỉnh quanh đó rồi nối mượt 3 phần nghìn giây
         g = next((g for g in P.seg if g["start"] <= t < g["end"]), None)
@@ -289,17 +300,27 @@ def voice(P):
     y, _ = sf.read(out, dtype="float32"); N = P.n * SPF; return np.pad(y, (0, max(0, N - len(y))))[:N]
 
 CY_ = lambda g: captions.CY.get(g.get("view", "face"))
+def hear(P, fx, vo):
+    """Tiếng lúc khung mặt bung, thu có nghe được trên loa điện thoại không: chỉ tính âm trên 250 Hz."""
+    for w in P.world:
+        w["heard"] = []
+        for t, k in w["swells"]:
+            a = max(0, int((t - .3) * SR)); x = fx[a:a + int(.6 * SR)].mean(1); X = np.fft.rfft(x) * (np.fft.rfftfreq(len(x), 1 / SR) > 250); y = np.fft.irfft(X, len(x)); n = int(.05 * SR); w["heard"].append([t, k, round(float(20 * np.log10(np.sqrt((y[:len(y) // n * n].reshape(-1, n) ** 2).mean(1)).max() + 1e-9)), 1)])
+
 def caption_file(P, ovs):
     # Từ nào còn nằm trong đoạn được giữ thì thành phụ đề
-    cw = []; brks = {P.ref(x) for x in P.p.get("caption_breaks", [])}; fix = P.fix
+    cw = []; chg = []; brks = {P.ref(x) for x in P.p.get("caption_breaks", [])}; fix = P.fix
     for g in P.seg:
+        md = world.captions(P, g) if g.get("view") == "world" else None
+        if md: chg += [g["f0"] / FPS + t for t, _ in md[1:]]
         for i, w in enumerate(P.words):
             m = (w["s"] + w["e"]) / 2
             if g["start"] <= m < g["end"] and not w.get("cut") and fix.get(i, w["w"]):
                 s = g["f0"] / FPS + max(0, w["s"] - g["start"]) / P.sp; e = g["f0"] / FPS + (min(g["end"], w["e"]) - g["start"]) / P.sp
                 cw.append(dict(w=fix.get(i, w["w"]), brk=i in brks, s=s, e=e, view=g.get("view", "face"), hide=any(o["hide"] and o["at"] - .05 <= s < o["at"] + o["dur"] - .05 for o in ovs)))
+                if md: q = [x for t, x in md if t <= s - g["f0"] / FPS + .12][-1]; cw[-1].update(mode=q[:2], hide=cw[-1]["hide"] or q[2])
     for a in cw:   # phụ đề phải tắt trước khi thẻ che chữ hiện ra
-        turn = [y["f0"] / FPS for x, y in zip(P.seg, P.seg[1:]) if CY_(x) != CY_(y) and y["f0"] / FPS > a["s"]]   # sang cảnh có chỗ đặt phụ đề khác thì tắt đúng lúc cắt
+        turn = [y["f0"] / FPS - .015 for x, y in zip(P.seg, P.seg[1:]) if CY_(x) != CY_(y) and y["f0"] / FPS > a["s"]] + [t for t in chg if t > a["s"] + .12]; turn.sort()   # sang cảnh có chỗ đặt phụ đề khác thì tắt đúng lúc cắt
         a["limit"] = min([o["at"] for o in ovs if o["hide"] and o["at"] > a["s"]] + turn[:1] + [P.total])
     return captions.build(cw, P.p.get("keywords", []), WORK / "captions.ass", P.total)
 
@@ -318,7 +339,13 @@ def timing(P, o):
 
 def prepare(P, engine="auto"):
     """Render lớp phủ, phụ đề và danh sách cue âm thanh."""
-    ovs, ev, warn = [], [], []; P.trans = []; P.behind = []; P.limbs = []
+    ovs, ev, warn = [], [], []; P.trans = []; P.behind = []; P.limbs = []; P.world = []
+    for g in P.seg:
+        if g.get("view") != "world": continue
+        I = world.info(P, g); a = g["f0"] / FPS; P.world.append(dict(seg=g["i"] + 1, note=I["note"], calm=I["calm"], unsafe=I["unsafe"], swells=[[round(a + t, 3), k] for t, k in I.get("swells", [])])); print(f"  đoạn {g['i']+1}: {I['note']}")
+        warn += [f"đoạn {g['i']+1}: {x}" for x in I["calm"]] + ([f"đoạn {g['i']+1} có chữ ngoài vùng an toàn: {I['unsafe'][0]}"] if I["unsafe"] else [])
+        if any(e["hard"] for e in I["limbs"]): P.limbs.append(f"đoạn {g['i']+1}: " + joints.text(I["limbs"], True)); warn.append(P.limbs[-1])
+        ev += [dict({k: v for k, v in c.items() if k != "t"}, id=f"w{g['i']+1}.{k+1}", t=a + c["t"]) for k, c in enumerate(I["cues"]) if a + c["t"] < P.total - .1]
     if old := [g["i"] + 1 for g in P.seg if g.get("view") in ("screen", "split", "screencard")]: warn.append(f"đoạn {old}: demo kiểu cũ, đổi view sang screenfull để cả màn hình nằm trong vùng an toàn (Justin 24/12/2026)")
     for g in P.seg:
         if g.get("view") == "broll":
@@ -346,13 +373,13 @@ def prepare(P, engine="auto"):
         if o in full and t < P.total - .3 and not any(abs(q["at"] - t) < .15 for q in ovs): ev.append(dict(id=f"ov{j+1}.ra", t=t, type="scene_cut", desc="thẻ đóng, về lại hình"))
     for a, b in zip(P.seg, P.seg[1:]):
         t = b["f0"] / FPS
-        if any(abs(w.c / FPS - t) < .3 for w in P.trans): continue
+        if any(abs(w.c / FPS - t) < .3 for w in P.trans) or "world" in (a.get("view"), b.get("view")): continue   # cảnh world tự đặt tiếng
         if any(o["at"] - .1 < t < o["at"] + o["dur"] + .1 for o in full): continue   # nhát cắt bị thẻ che, không cần tiếng
         nm = dict(face="người nói", screen="màn hình Cap", split="chia đôi", broll="tư liệu", card="thẻ", cutout="người trên nền", screencard="thẻ màn hình", screenfull="màn hình toàn khung")
         if a.get("view", "face") != b.get("view", "face") or (b.get("view") == "broll" and a.get("broll") != b.get("broll")):
             ev.append(dict(id=f"seg{b['i']+1}", t=t, type="scene_cut", desc=f"chuyển sang {nm.get(b.get('view', 'face'))}"))
         elif b.get("zoom", 1) - a.get("zoom", 1) >= .1: ev.append(dict(id=f"seg{b['i']+1}", t=t, type="movement", desc="zoom cận cảnh", db=-18))
-    for k, e in enumerate(P.p.get("sfx", [])): ev.append(dict(id=f"them{k+1}", t=P.when(e), type=e["type"], desc=e.get("desc", "thêm tay"), **({"dur": e["dur"]} if "dur" in e else {})))
+    for k, e in enumerate(P.p.get("sfx", [])): ev.append(dict(id=f"them{k+1}", t=P.when(e), type=e["type"], desc=e.get("desc", "thêm tay"), **{k_: e[k_] for k_ in ("dur", "db", "pan", "pan2", "with") if k_ in e}))
     print(f"  phụ đề: {caption_file(P, ovs)} cụm")
     return ovs, ev, warn
 
@@ -389,8 +416,8 @@ if __name__ == "__main__":
             print(out.name if out.exists() and not r.returncode else r.stderr.decode()[-600:])
         raise SystemExit(0)
     import soundfile as sf
-    vo = voice(P); ev, info = sfx.choose(ev, P.p.get("sfx_swaps", {})); fx = sfx.mix(ev, len(vo)); m = vo + fx
-    sf.write(WORK / "mix.wav", np.stack([m, m], 1), SR, subtype="PCM_24")
+    vo = voice(P); ev, info = sfx.choose(ev, P.p.get("sfx_swaps", {})); fx = sfx.mix(ev, len(vo), bool(P.world)); hear(P, fx, vo); m = vo[:, None] + fx   # giọng ở giữa, hiệu ứng rải trái phải
+    sf.write(WORK / "mix.wav", m, SR, subtype="PCM_24")
     out = absp(a.out) if a.out else WORK / "ban_thu.mp4"
     cmd = [FFMPEG, "-v", "error", "-y", *raw, "-i", "-", *ins, "-i", "mix.wav", "-filter_complex", fc + ";[v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[vo]",
            "-map", "[vo]", "-map", f"{len(ovs)+1}:a", "-c:v", "libx264", "-preset", "fast", "-crf", "17", "-maxrate", "16M", "-bufsize", "32M", "-r", str(FPS), "-g", "60", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
@@ -404,6 +431,6 @@ if __name__ == "__main__":
     err = ff.stderr.read().decode()
     if ff.wait(): raise SystemExit("FFmpeg lỗi khi ghép: " + err[-1500:])
     sfx.report(ev, info, out)
-    save(WORK / "build.json", dict(transitions=[dict(name=w.name, t=w.c / FPS, at=w.f0 / FPS, dur=w.n / FPS) for w in P.trans], file=rel(out), limbs=P.limbs, frames=P.n, segments=P.seg, overlays=[{k: v for k, v in o.items() if k != "vars"} for o in ovs], sfx=[{k: v for k, v in e.items() if k != "options"} for e in ev], warnings=warn))
+    save(WORK / "build.json", dict(transitions=[dict(name=w.name, t=w.c / FPS, at=w.f0 / FPS, dur=w.n / FPS) for w in P.trans], file=rel(out), limbs=P.limbs, world=P.world, frames=P.n, segments=P.seg, overlays=[{k: v for k, v in o.items() if k != "vars"} for o in ovs], sfx=[{k: v for k, v in e.items() if k != "options"} for e in ev], warnings=warn))
     for x in warn: print("  CẢNH BÁO:", x)
     print(f"Xong sau {time.time()-t0:.0f}s: {rel(out)}. Nghe thử SFX: workspace/sfx_report.html")

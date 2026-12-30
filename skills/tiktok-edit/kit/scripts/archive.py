@@ -49,7 +49,7 @@ def close(title, f):
     v = M / "videos" / f"{name}.mp4"; t = M / "thumbnails" / f"{name}.jpg"; shutil.move(f, v); th = f.with_name(f.stem + "_thumbnail.jpg")
     if th.exists(): shutil.move(th, t)
     for p in real(INPUT): q = d / "originals" / p.relative_to(INPUT); q.parent.mkdir(parents=True, exist_ok=True); shutil.move(p, q)
-    ps = [p for p in [WORK / k for k in KEEP] + sorted(WORK.glob("track_*.json")) + (real(WORK / "broll") if (WORK / "broll").exists() else []) + sorted((WORK / "draw").glob("*.js")) + [WORK / "takes/pick.json"] if p.exists()]
+    ps = [p for p in [WORK / k for k in KEEP] + sorted(WORK.glob("track_*.json")) + (real(WORK / "broll") if (WORK / "broll").exists() else []) + sorted((WORK / "draw").glob("*.js")) + [WORK / "takes/pick.json", WORK / "takes/person.json", WORK / "demo/cuts.json"] if p.exists()]
     used = {WORK / m for m in re.findall(r'"workspace/([^"]+)"', (WORK / "plan.json").read_text())}; ps += sorted(p for p in used if p.is_file() and p not in ps)
     log_motifs(name, [p.read_text() for p in sorted((WORK / "draw").glob("*.js"))])
     with zipfile.ZipFile(d / "du_an.zip", "w", zipfile.ZIP_DEFLATED) as z: [z.write(p, p.relative_to(WORK)) for p in ps]
@@ -74,14 +74,14 @@ def log_motifs(name, codes):
 def _sh(c): w = re.findall(r"[A-Za-z_]+|-?\d+\.?\d*|\S", re.sub(r"^\s*//.*$", "", c, flags=re.M)); return {tuple(w[i:i + 6]) for i in range(len(w) - 5)}
 def reused(lim=.45):
     """Cảnh đang vẽ giống cảnh của video đã lưu. Bỏ qua chính video đó khi mở lại để sửa."""
-    tr = WORK / "transcript.json"; me = tr.read_bytes() if tr.exists() else b""; cur = {f.stem: _sh(f.read_text()) for f in sorted((WORK / "draw").glob("*.js"))}; out = []
+    tr = WORK / "transcript.json"; me = tr.read_bytes() if tr.exists() else b""; lb = WORK / "draw/_lib.txt"; lib = _sh(lb.read_text()) if lb.exists() else set(); cur = {f.stem: _sh(f.read_text()) - lib for f in sorted((WORK / "draw").glob("*.js"))}; out = []
     for z in sorted(LIB.glob("20??-??/source/*/du_an.zip")):
         with zipfile.ZipFile(z) as f:
             ns = f.namelist()
             if "transcript.json" in ns and f.read("transcript.json") == me: continue
             for n in ns:
                 if not (n.startswith("draw/") and n.endswith(".js")): continue
-                o = _sh(f.read(n).decode())
+                o = _sh(f.read(n).decode()) - lib   # bỏ phần bút dùng chung, chỉ so hình vẽ
                 for k, c in cur.items():
                     r = len(o & c) / max(1, min(len(o), len(c)))
                     if r >= lim: out.append((k, round(r * 100), Path(n).stem, z.parent.name))
@@ -158,7 +158,10 @@ def jx(c, p): return subprocess.run(["osascript", "-l", "JavaScript", "-e", JX, 
 def evict(p):
     """Bỏ bản chép tạm của app Google Drive trên máy, bản trên Drive còn nguyên. App từ chối khi file chưa lên xong."""
     return wait(lambda: jx("evict", p) and p.stat().st_blocks == 0, 60)
-def month_dir(base, b, m): return next((x for x in base.iterdir() if x.is_dir() and gid(x) == b["folders"].get(m)), None)
+def month_dir(base, b, m):
+    """Thư mục tháng, nhận theo mã. Nằm ngay trong thư mục TikTok, hoặc trong thư mục quý như Q4-2026 (Drive được sắp lại theo quý, thấy ngày 29/12/2026)."""
+    i = b["folders"].get(m); top = [x for x in base.iterdir() if x.is_dir()]
+    return i and next((x for x in top + [y for q in top if re.fullmatch(r"Q[1-4]-20\d\d", q.name) for y in q.iterdir() if y.is_dir()] if gid(x) == i), None)
 def room(n):
     if shutil.disk_usage(LIB).free < n + 3e9: raise OSError(f"máy không đủ chỗ, cần trống {(n + 3e9) / 1e9:.1f} GB")
 def same_back(t, h, n):

@@ -6,7 +6,10 @@ import sys
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfiltfilt
 from common import *
-STOP, MID, LONG = .25, .09, .12   # quãng nghỉ giữ lại: hết câu, giữa câu, giữa câu chỗ vốn nghỉ dài (dấu phẩy)
+MID, STOP, SKIP = .28, .42, .095   # quãng nghỉ còn lại: giữa câu, hết câu hoặc sang bước mới; bớt được dưới SKIP thì để nguyên
+PRE = .09   # chỉ chừa chừng này trước từ sau, phần còn lại dành cho đuôi từ trước tắt hẳn. Justin 31/12/2026: vẫn rút nghỉ, nhưng không giật cục (bản cũ cắt lúc đuôi từ còn vang)
+LEAD, TAIL, END = .10, .34, .45   # trước tiếng đầu và sau tiếng cuối mỗi lần quay; END: sau tiếng cuối cùng của video, để từ ngân hết
+def left(real, stop): t = STOP if stop else MID; return t if real - t >= SKIP else real
 
 def gaps(n, a, b, mn=.09):
     """Quãng lặng thật trên giọng đã khử vang. Tiếng lách tách dưới 60 ms nằm giữa hai quãng lặng cũng tính là lặng."""
@@ -23,7 +26,7 @@ def gaps(n, a, b, mn=.09):
         else: m.append(g)
     return [(x, y) for x, y in m if y - x >= mn]
 
-def cuts(k, n, a, b, stops, bad):
+def cuts(k, n, a, b, stops, bad, last=False):
     keep = [[a, b]]
     def rm(x, y):
         nonlocal keep; r = []
@@ -31,10 +34,10 @@ def cuts(k, n, a, b, stops, bad):
         keep = [q for q in r if q[1] - q[0] > .08]
     for x, y in bad: rm(x, y); b = min(b, x) if y >= b - .01 else b
     for x, y in gaps(n, a, b):
-        if x <= a + .03: rm(a - 1, y - .05); continue
-        if y >= b - .03: rm(x + STOP - .05, b + 1); continue
-        t = STOP if any(abs(x - s) < .12 for s in stops) else LONG if y - x > .4 else MID
-        if y - x - t >= .06: rm(x + t * .55, y - t * .45)   # giữ đuôi chữ trước nhiều hơn một chút
+        if x <= a + .03: rm(a - 1, y - LEAD); continue
+        if y >= b - .03: rm(x + (END if last else TAIL), b + 1); continue
+        t = left(y - x, any(abs(x - s) < .12 for s in stops))
+        if y - x > t: rm(x + t - PRE, y - PRE)   # giữ đuôi chữ trước nhiều hơn một chút
     F = 25; o = []
     for s, e in keep:   # khớp khung hình 25/giây
         s = round(s * F) / F; e = round(e * F) / F
@@ -44,5 +47,5 @@ def cuts(k, n, a, b, stops, bad):
 if __name__ == "__main__":
     J = load(sys.argv[1]); J["cuts"] = []; tot = 0
     for k, (n, a, b) in enumerate(J["clips"]):
-        c = cuts(k, n, a, b, J.get("stops", {}).get(str(k), []), J.get("bad", {}).get(str(k), [])); J["cuts"].append(c); d = sum(y - x for x, y in c); tot += d; print(f"  {n}: {b - a:.1f}s -> {d:.1f}s, {len(c)} khúc")
+        c = cuts(k, n, a, b, J.get("stops", {}).get(str(k), []), J.get("bad", {}).get(str(k), []), k == len(J["clips"]) - 1); J["cuts"].append(c); d = sum(y - x for x, y in c); tot += d; print(f"  {n}: {b - a:.1f}s -> {d:.1f}s, {len(c)} khúc")
     Path(sys.argv[1]).write_text(json.dumps(J, ensure_ascii=False)); print(f"Tổng {tot:.1f}s")

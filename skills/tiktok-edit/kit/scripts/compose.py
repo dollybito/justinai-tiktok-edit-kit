@@ -81,6 +81,7 @@ class Masker:
 
 def clean_edge(img, mask, junk=None):
     """Viền sạch: bỏ mảnh ghế, đồ vật lẻ; mép gọn lại; màu ở mép lấy từ phía trong người nên không còn ám màu tường."""
+    if mask.shape[:2] != img.shape[:2]: mask = cv2.resize(mask, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_CUBIC)   # bản quay ngang rộng hơn mặt nạ
     a = mask.astype(np.float32) / 255
     if junk:   # [x0,x1,y0,y1] theo ảnh gốc: chỗ có lưng ghế lộ sau vai, chỉ giữ áo tối và da sáng
         x0, x1, y0, y1 = junk; q = cv2.GaussianBlur(img[y0:y1, x0:x1], (0, 0), 1.2).astype(np.int16); v = q.max(2); r = a[y0:y1, x0:x1]; el = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
