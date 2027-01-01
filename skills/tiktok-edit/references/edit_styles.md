@@ -23,7 +23,7 @@ Video mới: gửi Justin **2 hướng**, mỗi hướng một hình phác (hai 
 ```json
 {"seg":{"1":{"view":"world","world":"workspace/draw/01_ten.js","clips":{"demo":{"file":"workspace/demo/a.mp4","start":0,"at":2.3,"dur":5,"crop":[0,130,1080,840]}}}}}
 ```
-Một đoạn `world` nên dài 10 đến 40 giây, ghép chung được với `screenfull`, `cutout`, `card`. Dòng đầu file là câu chú thích ý tưởng. Mẫu cú pháp đầy đủ là bản 20 giây Justin đã chốt: `assets/motion_templates/_world/example.js` và `example_plan.json` (**xem cách viết, không chép hình**). Dùng đủ bút của `draw` (`HU`, `act`, `Ink`, `ibx`, `itg`, `live`…), thêm:
+Một đoạn `world` nên dài 10 đến 40 giây, ghép chung được với `screenfull`, `cutout`, `card`. Dòng đầu file là câu chú thích ý tưởng. Mẫu cú pháp đầy đủ là bản 20 giây Justin đã chốt (02/01/2027, có khai vật lý): `assets/motion_templates/_world/example.js` và `example_plan.json` (**xem cách viết, không chép hình**). Dùng đủ bút của `draw` (`HU`, `act`, `Ink`, `ibx`, `itg`, `live`…), thêm:
 ```js
 const A=station(0,0,[-900,200,2200,1300]);            // vẽ vào A; khung bao để ẩn khi ra khỏi hình
 camera([[0,0,600,844,1.04],[2.2,1.15,715,926,2.2]]);  // [giây, dài, x, y, phóng]; dài 0 là nhảy, chỉ lúc mặt kín màn hình. drift(1) là độ trôi mặc định
@@ -38,7 +38,8 @@ const t0=say_at("thư viện");                          // giây lúc nói cụ
 - Lúc máy quay nghỉ thì **trong cảnh** vẫn có việc đang xảy ra.
 - Trạm đặt sao cho chữ và mặt nhân vật nằm trong y 270 đến 1100 trên màn hình; vòng tròn mặt bán kính khoảng 236 (Justin chê 186 là hơi nhỏ), tâm y khoảng 1402 để cằm nằm trên y 1584 (phần mô tả của TikTok), phụ đề y 1114, đáy cảnh không quá y 1055.
 - Khung mặt phải thu xong trước khi phụ đề kế tiếp hiện, không thì chữ đè lên mặt.
-- Xem nhanh: `scripts/world.py` soát máy quay, tay chân, chữ. `board` lấy khung theo `shot`.
+- Người 12 hình mỗi giây, máy quay 30. Vật được cầm, rơi thì khai `prop`, `solid`, `rest` (`acting.md` mục 3b).
+- Xem nhanh: `scripts/world.py` soát máy quay, tay chân, vật lý, chữ. `board` lấy khung theo `shot`.
 
 ## 5. Tiếng nhiều lớp
 **Chuyển động lớn nào cũng phải có tiếng** (Justin 31/12/2026: khung mặt bung ra mà không nghe gì, "thiếu hơn bản đầu"): `expand` khung mặt bung kín, `shrink` thu lại, `glide` máy quay lướt sang cảnh khác, `fall` vật rơi. Giây ghi là lúc tiếng **to nhất**, đặt vào giữa chuyển động. `expand`, `shrink` quên đặt thì máy tự thêm, `build` đo xem có nghe được trên loa điện thoại không (chỉ tính âm trên 250 Hz). Món nào bật ra, rơi xuống, đặt vào cũng có một tiếng nhỏ. Đổi kho tiếng hay sửa cách phối thì so với bản Justin đã khen: phần hiệu ứng không được nhỏ đi hay mất lớp nào.

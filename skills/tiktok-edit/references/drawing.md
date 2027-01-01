@@ -4,7 +4,7 @@
 
 ## 1. Nét và màu (Justin chốt 24/12/2026)
 - Nét bút lông mực đen dày mảnh, hơi lệch, nét viền chính 12 đến 18px. Mực đen + lime + xám ấm trên giấy ngà #F8F6F0, màu đổ lệch khỏi nét, 1 đến 2 mảng đen đặc mỗi cảnh.
-- Một người làm một việc với một món đồ phóng to. Nét tự vẽ rồi màu đổ vào, hình đứng yên vẫn rung nhẹ, người diễn 12 hình mỗi giây. Chữ vẫn Plus Jakarta Sans. Vẽ mới, không chép hình trong ảnh mẫu.
+- Một người làm một việc với một món đồ phóng to. Nét tự vẽ rồi màu đổ vào, hình đứng yên vẫn rung nhẹ, người và đồ đang cầm diễn 12 hình mỗi giây (chất stop motion, Justin chốt lại 02/01/2027), đừng làm mượt hơn. Chữ vẫn Plus Jakarta Sans. Vẽ mới, không chép hình trong ảnh mẫu.
 - Đoạn `cutout` đặt `"bg":"paper"`.
 
 ## 2. Bút (`"ink": true` trong `vars`)
@@ -36,6 +36,7 @@ Hình từng người: `characters.jpg`. Cảnh đông người thì mỗi ngư�
 ## 4. Chuyển động người (Justin chê tay "hơi dại, có cái lùi phía sau")
 - Mỗi động tác có lấy đà, làm, theo đà, lắng nhẹ. Mắt và đầu đi trước, rồi thân, vai, khuỷu, cổ tay. Tay vung theo vòng cung của khớp, không trượt thẳng.
 - Nhìn thẳng: hai tay ở trước thân, khuỷu chúc xuống. Nhìn nghiêng: khuỷu chỉ gập về phía trước. Không để tay che mặt, không quét ngang người đứng cạnh.
+- Thẻ, artifact vẽ phẳng, nhìn thẳng, không nghiêng, không ép bẹp. Luật vật lý và cách khai `prop`: `acting.md` mục 3b.
 - Tay cầm vật thì khoá vào vật (`q.Lk`, `q.Rk`), vật rơi vào tay thì người nhún (`dip`). Đi, chạy dùng `walk` hoặc `stride` để chân không trượt.
 - Trước khi dựng: xem dải khung cách nhau 0,1 giây của từng động tác; khớp không nhảy quá 85px mỗi khung. `scripts/joints.py` tự bắt lỗi.
 - Máy bay, xe, chim, người chạy: mũi quay về hướng đang đi, cánh và đuôi chúc về phía sau; xem 3 khung liên tiếp trước khi dựng (27/12/2026).

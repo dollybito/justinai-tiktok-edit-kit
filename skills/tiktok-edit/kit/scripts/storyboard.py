@@ -8,7 +8,7 @@ import io
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from common import *
-import build as B, compose as cp, joints, render_template as rt
+import build as B, compose as cp, joints, physics, render_template as rt
 
 CW, CH, PAD, COLS, ROWS, TXT = 420, 747, 36, 3, 4, 330   # khung nhỏ, lề, số cột, số hàng mỗi trang, chỗ cho chữ
 
@@ -46,7 +46,7 @@ def shot(P, s):
         v = dict(o.get("vars", {}))
         if "times_word" in o: v["times"] = [round(max(0, P.out(P.words[P.ref(x)]["s"]) - a), 2) for x in o["times_word"]]
         if q := B.lay(P, o, a): v["lay"] = q
-        d, dd = rt.stage(o["template"], v, d_); _, un, _ = rt.inspect(d, dd); bad += [b["text"] for b in un]; pg = rt._page(); limbs.extend(joints.check(pg, dd) if o["template"] == "draw" else []); pg.evaluate("t=>{window.__timelines.root.seek(t)}", min(t - a, dd - .05))
+        d, dd = rt.stage(o["template"], v, d_); _, un, _ = rt.inspect(d, dd); bad += [b["text"] for b in un]; pg = rt._page(); limbs.extend(joints.check(pg, dd) if o["template"] == "draw" else []); P.phys and o["template"] == "draw" and physics.report(f"thẻ {k}", physics.check(pg, dd, absp(v["draw"]).read_text())); pg.evaluate("t=>{window.__timelines.root.seek(t)}", min(t - a, dd - .05))
         q = cv2.imdecode(np.frombuffer(pg.screenshot(omit_background=True, type="png"), np.uint8), cv2.IMREAD_UNCHANGED)
         if q.shape[2] == 3: im = q.copy()
         else: y1 = B.BAND[0] if B.BAND and o.get("layer") == "behind" else H; cp.blend(im[:y1], q[:y1])   # lớp sau người không đè lên dải mặt

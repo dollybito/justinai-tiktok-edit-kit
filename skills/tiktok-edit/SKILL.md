@@ -184,4 +184,5 @@ Mỗi chuyện một mục, mục sau không nói lại mục trước. Có ngà
 ### Lưu trữ
 
 ### Mới ghi
+- **Vật lý và nhịp hình** (02/01/2027): Đồ chưa ai cầm luôn nằm sau người; tay nắm rồi vật mới đi; vật rơi nhanh dần, chạm thì dừng và có chỗ đỡ, không xuyên tường, xuyên sàn; đi thì chân phải bước. Người và đồ đang cầm diễn 12 hình mỗi giây cho ra chất stop motion (Justin chê bản 30 hình là smooth quá), máy quay vẫn êm. Thẻ, artifact luôn phẳng, nhìn thẳng, không nghiêng, không ép bẹp. Khai `prop`, `solid`, `rest` để `scripts/physics.py` tự soát, còn LỖI thì không giao. Cách làm: `references/acting.md` mục 3b
 <!-- RULES:END -->

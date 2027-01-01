@@ -44,6 +44,8 @@ captions_norm = lambda t: re.sub(r"[^\w%]", "", __import__("unicodedata").normal
 
 class Plan:
     def __init__(s, p):
+        s.phys = bool(p.get("physics"))   # soát vật lý cảnh vẽ; video cũ không có cờ này thì dựng y như trước (Justin 02/01/2027)
+        if s.phys: p = dict(p, overlays=[dict(o, vars=dict(o.get("vars", {}), physics=True)) if o["template"] == "draw" else o for o in p.get("overlays", [])])
         s.p = p; s.ing = load(WORK / "ingest.json"); s.tr = load(WORK / "transcript.json")
         s.words = [w for g in s.tr["segments"] for w in g["words"]]
         f = 0; s.seg = []; s.sp = float(p.get("speed", .98))   # tốc độ lời nói, mặc định 0.98 (Justin 24/12/2026), giữ cao độ
@@ -339,12 +341,13 @@ def timing(P, o):
 
 def prepare(P, engine="auto"):
     """Render lớp phủ, phụ đề và danh sách cue âm thanh."""
-    ovs, ev, warn = [], [], []; P.trans = []; P.behind = []; P.limbs = []; P.world = []
+    ovs, ev, warn = [], [], []; P.trans = []; P.behind = []; P.limbs = []; P.physics = []; P.world = []
     for g in P.seg:
         if g.get("view") != "world": continue
         I = world.info(P, g); a = g["f0"] / FPS; P.world.append(dict(seg=g["i"] + 1, note=I["note"], calm=I["calm"], unsafe=I["unsafe"], swells=[[round(a + t, 3), k] for t, k in I.get("swells", [])])); print(f"  đoạn {g['i']+1}: {I['note']}")
         warn += [f"đoạn {g['i']+1}: {x}" for x in I["calm"]] + ([f"đoạn {g['i']+1} có chữ ngoài vùng an toàn: {I['unsafe'][0]}"] if I["unsafe"] else [])
         if any(e["hard"] for e in I["limbs"]): P.limbs.append(f"đoạn {g['i']+1}: " + joints.text(I["limbs"], True)); warn.append(P.limbs[-1])
+        P.physics += [f"đoạn {g['i']+1}: {x}" for x in I["physics"]]
         ev += [dict({k: v for k, v in c.items() if k != "t"}, id=f"w{g['i']+1}.{k+1}", t=a + c["t"]) for k, c in enumerate(I["cues"]) if a + c["t"] < P.total - .1]
     if old := [g["i"] + 1 for g in P.seg if g.get("view") in ("screen", "split", "screencard")]: warn.append(f"đoạn {old}: demo kiểu cũ, đổi view sang screenfull để cả màn hình nằm trong vùng an toàn (Justin 24/12/2026)")
     for g in P.seg:
@@ -363,12 +366,13 @@ def prepare(P, engine="auto"):
         if at < .05: v["open"] = True   # tiêu đề mở đầu rõ ngay từ khung đầu
         r = rt.render(o["template"], v, dur, engine=engine)
         if any(e["hard"] for e in r["joints"]): P.limbs.append(f"thẻ {j+1}: " + joints.text(r["joints"], True)); warn.append(P.limbs[-1])
+        P.physics += [f"thẻ {j+1}: {x}" for x in r["physics"]]
         if o.get("layer") == "behind":   # minh hoạ đặt sau lưng người đã tách nền, không đi qua lớp phủ
             P.behind.append(cp.Layer(dict(o, at=at, **r))); print(f"  lớp sau người {j+1}: {o['template']} tại {at:.2f}s"); ev += [dict(id=f"ov{j+1}.{k+1}", t=at + c["t"], type=c["type"], desc=f"{o['template']}: {c['desc']}") for k, c in enumerate(r["cues"]) if at + c["t"] < P.total - .1]; continue
         ovs.append(dict(o, at=at, **r, hide=hide)); print(f"  lớp phủ {j+1}: {o['template']} tại {at:.2f}s, dài {r['dur']:.2f}s ({r['engine']})")
         if r["unsafe"]: warn.append(f"lớp phủ {j+1} ({o['template']}) có chữ ngoài vùng an toàn: {r['unsafe'][0]['text']}")
         ev += [dict(id=f"ov{j+1}.{k+1}", t=at + c["t"], type=c["type"], desc=f"{o['template']}: {c['desc']}") for k, c in enumerate(r["cues"]) if at + c["t"] < P.total - .1]
-    P.opening = None
+    warn += P.physics; P.opening = None
     if P.p.get("opening_check", True):   # 3 giây đầu: chữ rõ ngay, hình có thay đổi (Justin 31/12/2026)
         P.opening = opening.check(P, ovs + [x.o for x in P.behind]); warn += opening.errors(P.opening)
     full = [o for o in ovs if o.get("vars", {}).get("full") or o["template"] == "cta_end"]
@@ -435,6 +439,6 @@ if __name__ == "__main__":
     err = ff.stderr.read().decode()
     if ff.wait(): raise SystemExit("FFmpeg lỗi khi ghép: " + err[-1500:])
     sfx.report(ev, info, out)
-    save(WORK / "build.json", dict(transitions=[dict(name=w.name, t=w.c / FPS, at=w.f0 / FPS, dur=w.n / FPS) for w in P.trans], file=rel(out), limbs=P.limbs, world=P.world, opening=P.opening, frames=P.n, segments=P.seg, overlays=[{k: v for k, v in o.items() if k != "vars"} for o in ovs], sfx=[{k: v for k, v in e.items() if k != "options"} for e in ev], warnings=warn))
+    save(WORK / "build.json", dict(transitions=[dict(name=w.name, t=w.c / FPS, at=w.f0 / FPS, dur=w.n / FPS) for w in P.trans], file=rel(out), limbs=P.limbs, physics=P.physics if P.phys else None, world=P.world, opening=P.opening, frames=P.n, segments=P.seg, overlays=[{k: v for k, v in o.items() if k != "vars"} for o in ovs], sfx=[{k: v for k, v in e.items() if k != "options"} for e in ev], warnings=warn))
     for x in warn: print("  CẢNH BÁO:", x)
     print(f"Xong sau {time.time()-t0:.0f}s: {rel(out)}. Nghe thử SFX: workspace/sfx_report.html")

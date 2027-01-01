@@ -78,7 +78,7 @@ def main(a):
     gl = {x.strip().lower() for x in (KIT / "glossary.txt").read_text().replace("\n", ",").split(",") if x.strip()}
     txt = " ".join(g["text"] for g in segs).lower()
     keys = sorted({k for k in gl if len(k) > 1 and re.search(rf"(?<!\w){re.escape(k)}(?!\w)", txt)}) + re.findall(r"\d+(?:[.,]\d+)? ?(?:%|phút|giờ|tiếng|triệu|bước|lần)", txt)
-    plan = dict(segments=segs, keywords=list(dict.fromkeys(keys)), caption_fix={}, caption_breaks=[], overlays=[], sfx=[], sfx_swaps={}, logo=True)
+    plan = dict(segments=segs, keywords=list(dict.fromkeys(keys)), caption_fix={}, caption_breaks=[], overlays=[], sfx=[], sfx_swaps={}, logo=True, physics=True)   # physics: soát vật lý cảnh vẽ (Justin 02/01/2027)
     p = Path(a.out)
     if p.exists() and not a.force: p = p.with_name("plan_moi.json"); print("Đã có plan.json, giữ nguyên. Ghi bản nháp mới vào", rel(p))
     save(p, plan); tot = sum(g["end"] - g["start"] for g in segs); src = ing["duration"]

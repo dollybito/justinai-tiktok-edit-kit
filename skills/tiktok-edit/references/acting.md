@@ -29,6 +29,26 @@ Mỗi cảnh trả lời ba câu rồi mới vẽ: ai đang **làm gì** (độn
 - Đẩy, cầm vật thì khoá tay `q.Lk`, `q.Rk` vào vật, chỉ bật khi người đã cúi tới nơi.
 - Bước lùi, bước tới: nhấc chân (`fl` có y âm giữa bước), không kéo lê.
 
+## 3b. Vật lý đúng (Justin chốt 02/01/2027)
+Justin chê bản cũ "phi vật lý": người trượt thang đi qua mà nằm sau món đồ lát nữa mới lấy. Năm điều phải giữ:
+- **Trước sau**: đồ chưa ai cầm luôn vẽ sau người, chỉ ra trước khi đã nằm trong tay. Thứ tự vẽ: kệ, đồ trên kệ, thang, người.
+- **Có lực mới có chuyển động**: tay chạm, nắm, rồi vật mới đi theo tay. Tính đường đi của **vật** trước, rồi khoá tay (`q.Lk`, `q.Rk`) vào mép vật, đừng làm ngược lại.
+- **Rơi và đỡ**: vật rơi nhanh dần đều (`fall`, hoặc y = y0 + v0·t + 1650·t²), ngang thì đều; chạm là dừng, chỗ bị chạm lún nhẹ. Không xuyên tường, xuyên sàn. Nằm yên thì phải có chỗ đỡ.
+- **Di chuyển**: có bước chân hoặc có bánh xe. Robot, con vật cũng phải nhấc chân.
+- **Nhịp**: lấy đà, làm, dừng êm; xong việc này mới tới việc kia. Máy quay đi theo hành động.
+
+**Nhịp hình**: người, vật đang cầm, thang hay xe người đang đứng trên đều chạy **12 hình mỗi giây** (`qz(t)`), ra chất scrapbook, stop motion. Justin xem bản người chạy 30 hình và chê "smooth quá". Máy quay, chữ, vật đang bay, thẻ bật lên thì đủ 30. Vật cầm trên tay phải cùng nhịp với người: tính theo `qz(t)` lúc còn trong tay, `t` sau khi buông.
+**Thẻ, artifact luôn phẳng, nhìn thẳng** khi bưng, đặt, bật lên: không nghiêng, không ép bẹp, không `skewX`. Thẻ đứng trên trang giấy, mặt bàn thì có hai chân cột. Chỉ lúc bị tung lên không mới được xoay.
+
+**Khai để máy soát** (`scripts/physics.py`, chạy sẵn trong `sketch`, `board`, `build`; còn LỖI thì `deliver` từ chối). Plan của video mới có sẵn `"physics": true`; video cũ không có thì không bị soát.
+```js
+prop(the.box,"thẻ",{size:[71,69],hold:[[2,4,h,"l"]],fly:[[4,4.6]]});   // trong tay h (tay trái) giây 2 đến 4, bay tới 4.6; ngoài ra phải nằm yên
+prop(ta.box,"tạ",{size:[60,50],fall:F});                              // F=fall(...)
+solid(S,"sàn",[-400,1240,1500,1640]); rest(S,"mặt kệ",[84,940,996,972]);  // không được xuyên qua ; chỗ đặt được đồ
+fixed("tay quay"); walker("robot",t=>[[x,cao],[x,cao]]);               // vật gắn chặt ; hai bàn chân của nhân vật không dùng HU
+```
+Cách khai đầy đủ nằm cuối `assets/motion_templates/draw/ink.js`. Máy bắt: vật tự đi, tay cầm hụt, nhảy chỗ, rơi sai, đè lên người, xuyên tường sàn, lơ lửng, trượt chân, khựng. Cảnh có cầm nắm mà quên khai cũng là LỖI.
+
 ## 4. Tiếng đúng hành động
 `cue(t,"tên loại","mô tả")` đặt đúng khung hình chạm. Xem đủ 77 loại: `.venv/bin/python scripts/sfx.py`. Hay dùng: `heavy_drop` tạ, két · `book_drop` sách · `hit_small` vật nhỏ · `paper_slide`, `paper_rustle`, `paper_tear`, `card_deal` giấy · `stamp` · `latch` · `lever` · `ratchet` vặn núm · `door_slam` · `rope_creak`, `rope_snap` · `coins` · `body_drag` kéo lê · `crowd_gasp`.
 - Tiếng bước chân tự đặt: `steps(t=>M(t),từ,tới,"step_wood")`, `M(t)` là kết quả `walk` hoặc `stride`. Bước chân rất nhỏ nên không tính vào mức 1 tiếng mỗi giây.

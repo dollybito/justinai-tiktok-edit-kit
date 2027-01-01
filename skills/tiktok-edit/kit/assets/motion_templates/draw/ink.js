@@ -171,3 +171,14 @@ const heavy=(t,a,d=1,o={})=>{ const s=t-a-(o.late??.18); if(s<=0) return t<=a?0:
 const swing=(t,a,A=8,o={})=>t<a?0:A*Math.exp(-(o.d||1.7)*(t-a))*Math.sin((o.w||7.5)*(t-a));
 const dust=(p,x,y,a,o={})=>{ const k=o.k||1, n=o.n||3, g=G(p,x,y), I=Ink(); [-1,1].forEach(s=>{ for(let i=0;i<n;i++){ const c=G(g), r=(15+7*((i*2+(s>0?1:0))%3))*k; I.s(c,`M${-r} 4 C${-r*1.2} ${-r*.9} ${-r*.1} ${-r*1.5} ${r*.35} ${-r*.8} C${r*1.2} ${-r} ${r*1.3} 0 ${r*.7} 4`,{w:9}); live(0,D,q=>{ const u=(q*D-a-i*.03)/.62; c.setAttribute("opacity",u<0||u>=1?0:u>.6?(1-u)/.4:1); const e=1-Math.pow(1-cl(u),2.6); c.box.setAttribute("transform",`translate(${f1(s*(o.w||90)*k+s*e*(60+i*62)*k)} ${f1(-e*(16+i*20)*k)}) scale(${(.5+.6*e).toFixed(2)})`); }); } }); return g; };
 const steps=(fn,a,b,name="step_wood")=>{ let L=null; for(let t=a;t<=b;t+=1/60){ const on=fn(t).on; if(L) [0,1].forEach(i=>{ if(on[i]&&!L[i]) cue(t,name,"bước chân"); }); L=on; } };
+/* ===== KHAI VẬT LÝ cho máy soát (scripts/physics.py, Justin duyệt 02/01/2027). Mọi vật được cầm, rơi, trượt đều phải khai:
+   prop(phần tử,"tên",{size:[nửa rộng,nửa cao], hold:[[từ,tới,người HU,"l"|"r"]], fly:[[từ,tới]], slide:[[từ,tới]], fall:F, hang:1})
+     hold: đang trong tay · fly: đang bay, rơi (thêm "paper" nếu là giấy chao) · slide: bị đẩy, trượt · fall: lấy mốc từ F=fall(...) · hang: treo, gắn cố định. Ngoài các khoảng này vật phải nằm yên và có chỗ đỡ.
+     Gốc toạ độ của phần tử phải ở giữa vật. Phần tử là nhóm mang transform của vật (G() thì đưa .box).
+   solid(cha,"sàn",[x0,y0,x1,y1])  tường, sàn: vật không được lún vào, mặt trên là chỗ đỡ
+   rest(cha,"trang sách",[x0,y0,x1,y1])  vùng đặt được đồ: mép dưới của vật nằm trong vùng này là có chỗ đỡ
+   fixed("tay quay")  tay có khoá vào vật gắn chặt một chỗ, không phải vật cầm đi
+   walker("tên",t=>[[x,cao],[x,cao]])  hai bàn chân của nhân vật không dùng HU (robot, con vật); cao 0 là đang đặt đất, âm là nhấc lên */
+window.__props=[]; window.__walk=[]; window.__solid=[]; window.__fixed=[];
+window.prop=(e,name,o={})=>{ if(o.fall){ const h=[o.fall.t0,...o.fall.hits]; o.fly=[...(o.fly||[]),...h.slice(1).map((b,i)=>[h[i],b])]; } window.__props.push({e,name,o}); return e; };
+window.solid=(p,name,b)=>window.__solid.push({p,name,b,hard:true}); window.rest=(p,name,b)=>window.__solid.push({p,name,b,hard:false}); window.fixed=name=>window.__fixed.push(name); window.walker=(name,f)=>window.__walk.push({name,f});

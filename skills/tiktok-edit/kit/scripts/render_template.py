@@ -7,7 +7,7 @@ Dùng Hyperframes; nếu lỗi thì tự chuyển sang Playwright + FFmpeg.
 import argparse, hashlib, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 from common import *
-import zones, joints
+import zones, joints, physics
 
 HF = ROOT / ".tools/hyperframes/node_modules/.bin" / ("hyperframes.cmd" if os.name == "nt" else "hyperframes")
 
@@ -121,6 +121,7 @@ def render(name, vars_, dur, out=None, engine="auto"):
     out.parent.mkdir(parents=True, exist_ok=True)
     cues, bad, box = inspect(d, dur)
     limbs = joints.check(_page(), dur) if name == "draw" else []   # tay chân nhân vật (Justin 25/12/2026)
+    phys = physics.check(_page(), dur, Path(absp(vars_["draw"])).read_text()) if name == "draw" and vars_.get("physics") and vars_.get("draw") else []   # vật lý (Justin 02/01/2027)
     used = "cache"
     if not (out.exists() and out.parent == d):
         used = "hyperframes"
@@ -131,7 +132,7 @@ def render(name, vars_, dur, out=None, engine="auto"):
             if engine == "hyperframes": raise SystemExit(f"Hyperframes lỗi: {e}")
             if engine == "auto": print(f"  Hyperframes không chạy được, dùng Playwright. Lý do: {str(e)[-300:]}")
             used = "playwright"; render_pw(d, dur, out)
-    return dict(file=str(out), dur=dur, cues=cues, unsafe=bad, engine=used, box=box, joints=limbs)
+    return dict(file=str(out), dur=dur, cues=cues, unsafe=bad, engine=used, box=box, joints=limbs, physics=phys)
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

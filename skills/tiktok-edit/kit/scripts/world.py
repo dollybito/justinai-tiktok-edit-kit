@@ -5,7 +5,7 @@ Cách viết file cảnh: đầu file assets/motion_templates/_world/pre.js. M�
 import hashlib, re, sys
 import cv2, numpy as np
 from common import *
-import render_template as rt, joints, zones
+import render_template as rt, joints, physics, zones
 
 WT = TPL / "_world"; DR = TPL / "draw"; R = WORK / "render"
 # Giới hạn cho đỡ mỏi mắt (Justin 31/12/2026: "tém lại một chút", người xem có cả người lớn tuổi)
@@ -75,7 +75,7 @@ def ensure(P, g):
 def stage(P, g):
     """Dựng trang của đoạn, trả về thư mục."""
     code = absp(g["world"]).read_text(); fd, trk = faces(P, g) if re.search(r"\bface\(", code) else (None, [[0, 0]]); cl = clips(P, g); ws = words(P, g)
-    src = [(f.name, f.read_text()) for f in (WT / "pre.js", WT / "post.js", DR / "index.html", DR / "ink.js", DR / "hairline.js", TPL / "_shared/kit.js", KIT / "brand.json")]; op = g["f0"] == 0; d = R / ("world-" + _h(code, src, ws, trk, cl, str(fd), g["n"], op))
+    src = [(f.name, f.read_text()) for f in (WT / "pre.js", WT / "post.js", DR / "index.html", DR / "ink.js", DR / "hairline.js", TPL / "_shared/kit.js", KIT / "brand.json")]; op = g["f0"] == 0; d = R / ("world-" + _h(code, src, ws, trk, cl, str(fd), g["n"], op, P.phys))
     if (d / "index.html").exists(): return d
     d.mkdir(parents=True, exist_ok=True); rt.brand_files(d)
     for f in ("hairline.js", "ink.js"): shutil.copy(DR / f, d / f)
@@ -148,7 +148,7 @@ def info(P, g):
     """Mốc tiếng, phụ đề, khung bảng hình và kết quả soát của đoạn (lưu lại, không soát hai lần)."""
     d = stage(P, g); f = d / "info.json"
     if f.exists(): return load(f)
-    pg = rt._page(); open_(pg, d); I = pg.evaluate("window.__info()"); I["shots"] = sorted(I["shots"]) or [[dur(g) / 2, ""]]; I["calm"], I["note"] = calm(pg, g, I); I["limbs"] = limbs(pg, dur(g)); I["unsafe"] = texts(pg, I); I["swells"] = swells(I); save(f, I); return I
+    pg = rt._page(); open_(pg, d); I = pg.evaluate("window.__info()"); I["shots"] = sorted(I["shots"]) or [[dur(g) / 2, ""]]; I["calm"], I["note"] = calm(pg, g, I); I["limbs"] = limbs(pg, dur(g)); I["physics"] = physics.check(pg, dur(g), absp(g["world"]).read_text()) if P.phys else []; I["unsafe"] = texts(pg, I); I["swells"] = swells(I); save(f, I); return I
 
 def one(P, g, i):
     d = stage(P, g); f = d / f"{i:05d}.jpg"
@@ -181,7 +181,7 @@ def captions(P, g):
 def report(P):
     for g in P.seg:
         if g.get("view") != "world": continue
-        I = info(P, g); print(f"đoạn {g['i']+1}: {I['note']}"); [print("  MÁY QUAY:", x) for x in I["calm"]]; joints.report(f"đoạn {g['i']+1}", I["limbs"]); I["unsafe"] and print("  NGOÀI VÙNG:", "; ".join(I["unsafe"]))
+        I = info(P, g); print(f"đoạn {g['i']+1}: {I['note']}"); [print("  MÁY QUAY:", x) for x in I["calm"]]; joints.report(f"đoạn {g['i']+1}", I["limbs"]); physics.report(f"đoạn {g['i']+1}", I["physics"]); I["unsafe"] and print("  NGOÀI VÙNG:", "; ".join(I["unsafe"]))
 
 if __name__ == "__main__":
     a = sys.argv[1:]

@@ -1,5 +1,6 @@
 {
  "speed": 1.0,
+ "physics": true,
  "isolate": false,
  "logo": false,
  "keywords": [

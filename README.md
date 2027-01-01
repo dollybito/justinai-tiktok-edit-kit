@@ -21,7 +21,13 @@ Video xong nằm trong `output_final/`, chia theo tháng.
 
 Muốn lưu lên Google Drive cho nhẹ máy (chỉ Mac): nói **"nối Google Drive giúp tôi"**. Từ đó mỗi lần chốt, Claude đưa hết lên Drive, so từng file; bạn cho phép thì mới xoá file nặng trên máy.
 
-## Mới (31/12/2026): cách dựng mới
+## Mới (02/01/2027): chuyển động đúng vật lý
+- **Có lực mới có chuyển động**: tay nắm rồi vật mới đi, vật rơi nhanh dần và có chỗ đỡ, đồ chưa ai cầm luôn nằm sau người, đi thì chân phải bước.
+- **Chất stop motion**: người và đồ đang cầm diễn 12 hình mỗi giây, máy quay vẫn êm. Thẻ luôn phẳng và nhìn thẳng.
+- **Tự bắt lỗi vật lý** (`scripts/physics.py`): vật tự đi, cầm hụt, rơi sai, đè lên người, xuyên tường sàn, lơ lửng, trượt chân. Còn lỗi thì không cho giao. Chỉ áp dụng cho video mới, video cũ dựng lại vẫn như trước.
+- Cách làm: `skills/tiktok-edit/references/acting.md` mục 3b. Cảnh mẫu đã thay bằng bản mới.
+
+## Đã có từ 31/12/2026: cách dựng mới
 - **Cảnh nối liền có máy quay**: các hình vẽ nằm trong một không gian, máy quay đi êm từ chỗ này sang chỗ khác. Không nghiêng, không rung.
 - **Khung mặt linh hoạt**: vòng tròn to, bung kín màn hình ở câu quan trọng; đổi được sang màn hình điện thoại, cửa sổ, khung tranh.
 - **Tiếng nhiều lớp**: lệch trái phải theo hình, khung mặt bung hay thu luôn có tiếng.

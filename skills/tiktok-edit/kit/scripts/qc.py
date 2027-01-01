@@ -87,6 +87,7 @@ for g in pipe(["-f", "lavfi", "-i", f"color=black:s={W}x{H}:r=6:d={dv:.3f}", "-v
 ck("Phụ đề trong vùng an toàn", bb[0] >= SAFE["x0"] and bb[1] >= SAFE["y0"] and bb[2] <= SAFE["x1"] and bb[3] <= SAFE["y1"], f"x {bb[0]}-{bb[2]} (cho phép {SAFE['x0']}-{SAFE['x1']}), y {bb[1]}-{bb[3]} (cho phép {SAFE['y0']}-{SAFE['y1']})")
 un = [(o["template"], o["unsafe"][0]["text"]) for o in B["overlays"] if o["unsafe"]]; ck("Thẻ và chữ động trong vùng an toàn", not un, "; ".join(f"{a}: {b}" for a, b in un) or f"{len(B['overlays'])} thẻ")
 jt = B.get("limbs", []); ck("Tay chân nhân vật đúng khớp", not jt, "; ".join(jt[:4]))
+if (ph := B.get("physics")) is not None: ck("Vật lý đúng", not ph, "; ".join(ph[:5]))   # Justin 02/01/2027
 if op := B.get("opening"):   # 3 giây đầu (Justin 31/12/2026)
     import opening
     e = opening.errors(op); ck("Mở đầu: chữ rõ ngay, hình đổi trong 3 giây", not e, "; ".join(e) or f"'{op['title']}', giây {op['change']} {op['why']}")
